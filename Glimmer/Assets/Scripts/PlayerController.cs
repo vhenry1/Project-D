@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour
         if (keyboard.dKey.isPressed) movement.x += 1f;
         if (keyboard.sKey.isPressed) movement.z -= 1f;
         if (keyboard.wKey.isPressed) movement.z += 1f;
+        if (keyboard.spaceKey.isPressed) movement.y += 1f;
 
         transform.position += movement.normalized * moveSpeed * Time.deltaTime;
     }
