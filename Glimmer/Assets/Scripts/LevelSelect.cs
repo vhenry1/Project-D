@@ -10,16 +10,20 @@ public class LevelSelect : MonoBehaviour
     private static readonly Color Ink = new Color(0.08f, 0.16f, 0.17f, 0.96f);
     private static readonly Color Paper = new Color(0.96f, 0.89f, 0.72f, 1f);
     private static readonly Color FireflyGold = new Color(1f, 0.79f, 0.38f, 1f);
+    private static readonly Color MedalUnfound = new Color(0.35f, 0.46f, 0.40f, 1f);
 
     private TMP_FontAsset font;
     private Sprite solidSprite;
+    private Sprite circleSprite;
     private GameObject level1Overlay;
     private GameObject level2Overlay;
     private GameObject level3Overlay;
     private Button play1Button;
     private Button play2Button;
     private Button play3Button;
-    private Button backButton;
+    private Button level1PlayButton;
+    private Button level2PlayButton;
+    private Button level3PlayButton;
 
     private void Awake()
     {
@@ -31,6 +35,7 @@ public class LevelSelect : MonoBehaviour
 
         EnsureEventSystem();
         solidSprite = CreateSolidSprite();
+        circleSprite = CreateCircleSprite();
         BuildCanvas();
     }
 
@@ -118,69 +123,68 @@ public class LevelSelect : MonoBehaviour
     private void BuildLevel1Panel(Transform parent)
     {
         level1Overlay = CreateModalBackground(parent, "Level 1 Overlay");
-        GameObject panel = CreateModalCard(level1Overlay.transform, "Level 1 Card", new Vector2(680f, 490f));
-
-        CreateText(panel.transform, "LEVEL 1", new Vector2(0f, 155f), new Vector2(560f, 70f), 48f, Paper).fontStyle = FontStyles.Bold;
-        CreateText(panel.transform, "MASTER VOLUME", new Vector2(0f, 45f), new Vector2(440f, 44f), 22f, FireflyGold).characterSpacing = 2f;
-
-        GameObject sliderObject = CreateRect("Volume Slider", panel.transform, new Vector2(0f, -25f), new Vector2(420f, 30f));
-        Image trackImage = sliderObject.AddComponent<Image>();
-        trackImage.sprite = solidSprite;
-        trackImage.color = new Color(0.35f, 0.46f, 0.40f, 1f);
-        
-
-        GameObject fillArea = CreateRect("Fill Area", sliderObject.transform, Vector2.zero, Vector2.zero);
-        RectTransform fillAreaRect = fillArea.GetComponent<RectTransform>();
-        fillAreaRect.anchorMin = Vector2.zero;
-        fillAreaRect.anchorMax = Vector2.one;
-        fillAreaRect.offsetMin = new Vector2(8f, 5f);
-        fillAreaRect.offsetMax = new Vector2(-8f, -5f);
-
-        GameObject fill = CreateRect("Fill", fillArea.transform, Vector2.zero, Vector2.zero);
-        RectTransform fillRect = fill.GetComponent<RectTransform>();
-        fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = Vector2.zero;
-        fillRect.offsetMax = Vector2.zero;
-        Image fillImage = fill.AddComponent<Image>();
-        fillImage.sprite = solidSprite;
-        fillImage.color = FireflyGold;
-
-        GameObject handle = CreateRect("Handle", sliderObject.transform, Vector2.zero, new Vector2(26f, 34f));
-        Image handleImage = handle.AddComponent<Image>();
-        handleImage.sprite = solidSprite;
-        handleImage.color = Paper;
-        RectTransform handleRect = handle.GetComponent<RectTransform>();
-        handleRect.anchorMin = new Vector2(0f, 0.5f);
-        handleRect.anchorMax = new Vector2(0f, 0.5f);
-        handleRect.pivot = new Vector2(0.5f, 0.5f);
-
-       
-
+        GameObject panel = CreateLevelPanel(level1Overlay.transform, 1, "Level1", "Level 1 Card");
+        level1PlayButton = CreateButton(panel.transform, "Play Level 1 Button", "PLAY", new Vector2(0f, -105f), () => LoadLevel("Level1"));
+        CreateButton(panel.transform, "Level 1 Back Button", "BACK", new Vector2(0f, -185f), HideLevel1);
         level1Overlay.SetActive(false);
     }
 
     private void BuildLevel2Panel(Transform parent)
     {
         level2Overlay = CreateModalBackground(parent, "Level 2 Overlay");
-        GameObject panel = CreateModalCard(level2Overlay.transform, "Level 2 Card", new Vector2(760f, 510f));
-
-        CreateText(panel.transform, "CREDITS", new Vector2(0f, 170f), new Vector2(620f, 72f), 48f, Paper).fontStyle = FontStyles.Bold;
-        CreateText(panel.transform, "A little adventure through a moonlit woodland.", new Vector2(0f, 80f), new Vector2(620f, 48f), 23f, FireflyGold);
-        CreateText(panel.transform, "Made with care, curiosity, and a few fireflies.", new Vector2(0f, 28f), new Vector2(620f, 44f), 20f, Paper);
-        CreateText(panel.transform, "Thank you for playing.", new Vector2(0f, -38f), new Vector2(620f, 42f), 20f, Paper);
-
+        GameObject panel = CreateLevelPanel(level2Overlay.transform, 2, "Level2", "Level 2 Card");
+        level2PlayButton = CreateButton(panel.transform, "Play Level 2 Button", "PLAY", new Vector2(0f, -105f), () => LoadLevel("Level2"));
+        CreateButton(panel.transform, "Level 2 Back Button", "BACK", new Vector2(0f, -185f), HideLevel2);
         level2Overlay.SetActive(false);
     }
+
     private void BuildLevel3Panel(Transform parent)
     {
         level3Overlay = CreateModalBackground(parent, "Level 3 Overlay");
-        GameObject panel = CreateModalCard(level3Overlay.transform, "Level 3 Card", new Vector2(680f, 490f));
-
-        CreateText(panel.transform, "LEVEL 3", new Vector2(0f, 155f), new Vector2(560f, 70f), 48f, Paper).fontStyle = FontStyles.Bold;
-        CreateText(panel.transform, "COMING SOON", new Vector2(0f, 45f), new Vector2(440f, 44f), 22f, FireflyGold).characterSpacing = 2f;
-
+        GameObject panel = CreateLevelPanel(level3Overlay.transform, 3, "Level3", "Level 3 Card");
+        level3PlayButton = CreateButton(panel.transform, "Play Level 3 Button", "PLAY", new Vector2(0f, -105f), () => LoadLevel("Level3"));
+        CreateButton(panel.transform, "Level 3 Back Button", "BACK", new Vector2(0f, -185f), HideLevel3);
         level3Overlay.SetActive(false);
+    }
+
+    private GameObject CreateLevelPanel(Transform parent, int levelNumber, string sceneName, string cardName)
+    {
+        GameObject panel = CreateModalCard(parent, cardName, new Vector2(720f, 530f));
+        CreateText(panel.transform, "LEVEL " + levelNumber, new Vector2(0f, 180f), new Vector2(560f, 70f), 48f, Paper).fontStyle = FontStyles.Bold;
+        TextMeshProUGUI progressText = CreateText(
+            panel.transform,
+            string.Empty,
+            new Vector2(0f, 105f),
+            new Vector2(560f, 42f),
+            22f,
+            FireflyGold);
+        progressText.characterSpacing = 2f;
+
+        Image[] medals = new Image[FireflyProgress.MaxFirefliesPerLevel];
+        for (int i = 0; i < medals.Length; i++)
+        {
+            GameObject medal = CreateRect(
+                "Firefly Medal " + (i + 1),
+                panel.transform,
+                new Vector2((i - 1) * 100f, 15f),
+                new Vector2(64f, 64f));
+            medals[i] = medal.AddComponent<Image>();
+            medals[i].sprite = circleSprite;
+            CreateText(medal.transform, (i + 1).ToString(), Vector2.zero, new Vector2(64f, 64f), 27f, Ink).fontStyle = FontStyles.Bold;
+        }
+
+        UpdateMedals(sceneName, progressText, medals);
+        return panel;
+    }
+
+    private void UpdateMedals(string sceneName, TextMeshProUGUI progressText, Image[] medals)
+    {
+        int firefliesFound = FireflyProgress.GetFirefliesFound(sceneName);
+        progressText.text = "FIREFLIES FOUND: " + firefliesFound + " / " + FireflyProgress.MaxFirefliesPerLevel;
+        for (int i = 0; i < medals.Length; i++)
+        {
+            medals[i].color = firefliesFound > i ? FireflyGold : MedalUnfound;
+        }
     }
 
     private GameObject CreateModalBackground(Transform parent, string name)
@@ -282,21 +286,70 @@ public class LevelSelect : MonoBehaviour
         return Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f));
     }
 
-  
+    private static Sprite CreateCircleSprite()
+    {
+        const int size = 64;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        float radius = size * 0.48f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), center);
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, distance <= radius ? 1f : 0f));
+            }
+        }
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f));
+    }
 
     private void ShowLevel1()
     {
         level1Overlay.SetActive(true);
+        UpdateLevel1Medals();
+        EventSystem.current.SetSelectedGameObject(level1PlayButton.gameObject);
     }
 
     private void ShowLevel2()
     {
         level2Overlay.SetActive(true);
+        UpdateLevel2Medals();
+        EventSystem.current.SetSelectedGameObject(level2PlayButton.gameObject);
     }
 
     private void ShowLevel3()
     {
         level3Overlay.SetActive(true);
+        UpdateLevel3Medals();
+        EventSystem.current.SetSelectedGameObject(level3PlayButton.gameObject);
+    }
+
+    private void UpdateLevel1Medals()
+    {
+        UpdateVisiblePanelMedals(level1Overlay, "Level1");
+    }
+
+    private void UpdateLevel2Medals()
+    {
+        UpdateVisiblePanelMedals(level2Overlay, "Level2");
+    }
+
+    private void UpdateLevel3Medals()
+    {
+        UpdateVisiblePanelMedals(level3Overlay, "Level3");
+    }
+
+    private void UpdateVisiblePanelMedals(GameObject overlay, string sceneName)
+    {
+        Transform card = overlay.transform.GetChild(0);
+        TextMeshProUGUI progressText = card.GetChild(1).GetComponent<TextMeshProUGUI>();
+        Image[] medals = new Image[FireflyProgress.MaxFirefliesPerLevel];
+        for (int i = 0; i < medals.Length; i++)
+        {
+            medals[i] = card.Find("Firefly Medal " + (i + 1)).GetComponent<Image>();
+        }
+        UpdateMedals(sceneName, progressText, medals);
     }
 
     private void HideLevel1()
@@ -305,9 +358,21 @@ public class LevelSelect : MonoBehaviour
         EventSystem.current.SetSelectedGameObject(play1Button.gameObject);
     }
 
-    private void Play()
+    private void HideLevel2()
     {
-        SceneManager.LoadScene("LevelSelect");
+        level2Overlay.SetActive(false);
+        EventSystem.current.SetSelectedGameObject(play2Button.gameObject);
+    }
+
+    private void HideLevel3()
+    {
+        level3Overlay.SetActive(false);
+        EventSystem.current.SetSelectedGameObject(play3Button.gameObject);
+    }
+
+    private void LoadLevel(string sceneName)
+    {
+        SceneManager.LoadScene(sceneName);
     }
 
     private void Quit()
