@@ -34,6 +34,9 @@ public class LightPulse : MonoBehaviour
     public float GlowCost { get => glowCost; set => glowCost = value; }
     public float Radius { get => radius; set => radius = value; }
 
+    /// <summary>Raised when a pulse goes off (sound and particles listen).</summary>
+    public event System.Action<Vector2> Pulsed;
+
     private void Awake()
     {
         glow = GetComponent<GlowMeter>();
@@ -76,6 +79,7 @@ public class LightPulse : MonoBehaviour
         cooldownLeft = cooldown;
 
         Vector2 origin = transform.position;
+        Pulsed?.Invoke(origin);
         int count = Physics2D.OverlapCircle(origin, radius, ContactFilter2D.noFilter, hits);
         for (int i = 0; i < count; i++)
         {

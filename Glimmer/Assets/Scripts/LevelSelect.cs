@@ -124,9 +124,10 @@ public class LevelSelect : MonoBehaviour
         play1Button = CreateButton(mainMenu.transform, "Play 1 Button", "LEVEL 1", new Vector2(0f, 20f), ShowLevel1);
         play2Button = CreateButton(mainMenu.transform, "Play 2 Button", "LEVEL 2", new Vector2(0f, -65f), ShowLevel2);
         play3Button = CreateButton(mainMenu.transform, "Play 3 Button", "LEVEL 3", new Vector2(0f, -150f), ShowLevel3);
-        shopButton = CreateButton(mainMenu.transform, "Shop Button", "UPGRADE SHOP", new Vector2(0f, -250f), ShowShop);
-        CreateButton(mainMenu.transform, "Main Menu Button", "MAIN MENU", new Vector2(0f, -335f), () => SceneManager.LoadScene("MainMenu"));
-        pollenText = CreateText(mainMenu.transform, "", new Vector2(0f, -400f), new Vector2(600f, 34f), 22f, FireflyGold);
+        play3Button.gameObject.SetActive(false); // Level 3 was cut from the MVP (see triage); flip this to bring it back
+        shopButton = CreateButton(mainMenu.transform, "Shop Button", "UPGRADE SHOP", new Vector2(0f, -165f), ShowShop);
+        CreateButton(mainMenu.transform, "Main Menu Button", "MAIN MENU", new Vector2(0f, -250f), () => SceneManager.LoadScene("MainMenu"));
+        pollenText = CreateText(mainMenu.transform, "", new Vector2(0f, -320f), new Vector2(600f, 34f), 22f, FireflyGold);
         pollenText.characterSpacing = 3f;
         RefreshPollen();
 
@@ -254,6 +255,7 @@ public class LevelSelect : MonoBehaviour
             colorMultiplier = 1f,
             fadeDuration = 0.12f
         };
+        button.onClick.AddListener(GameAudio.Click);
         button.onClick.AddListener(onClick);
 
         TextMeshProUGUI text = CreateText(buttonObject.transform, label, Vector2.zero, new Vector2(400f, 60f), 25f, Ink);

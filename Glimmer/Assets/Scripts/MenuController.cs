@@ -121,13 +121,35 @@ public class MenuController : MonoBehaviour
     private void BuildCreditsPanel(Transform parent)
     {
         creditsOverlay = CreateModalBackground(parent, "Credits Overlay");
-        GameObject panel = CreateModalCard(creditsOverlay.transform, "Credits Card", new Vector2(760f, 510f));
+        GameObject panel = CreateModalCard(creditsOverlay.transform, "Credits Card", new Vector2(1060f, 820f));
 
-        CreateText(panel.transform, "CREDITS", new Vector2(0f, 170f), new Vector2(620f, 72f), 48f, Paper).fontStyle = FontStyles.Bold;
-        CreateText(panel.transform, "A little adventure through a moonlit woodland.", new Vector2(0f, 80f), new Vector2(620f, 48f), 23f, FireflyGold);
-        CreateText(panel.transform, "Made with care, curiosity, and a few fireflies.", new Vector2(0f, 28f), new Vector2(620f, 44f), 20f, Paper);
-        CreateText(panel.transform, "Thank you for playing.", new Vector2(0f, -38f), new Vector2(620f, 42f), 20f, Paper);
-        creditsBackButton = CreateButton(panel.transform, "Credits Back Button", "BACK", new Vector2(0f, -170f), HideCredits);
+        CreateText(panel.transform, "CREDITS", new Vector2(0f, 345f), new Vector2(700f, 72f), 48f, Paper).fontStyle = FontStyles.Bold;
+        CreateText(panel.transform, "Glimmer: a small light in the woods", new Vector2(0f, 285f), new Vector2(900f, 40f), 23f, FireflyGold);
+
+        // Each entry: a gold heading and the citation under it.
+        string[,] entries =
+        {
+            { "GAME DESIGN, PROGRAMMING & LEVELS", "Jenna" },
+            { "ENVIRONMENT ART", "\"2D Forest sprite pack\" (v1.0), Unity Asset Store, product #216237.\nUsed under the Standard Unity Asset Store EULA." },
+            { "MENU ILLUSTRATION", "Lantern Tree watercolor background." },
+            { "FIREFLY ART, SOUND EFFECTS & MUSIC", "Made for Glimmer: drawn and synthesized in code (no outside audio files)." },
+            { "FONT", "Liberation Sans (SIL Open Font License 1.1), via TextMesh Pro." },
+            { "ENGINE & TOOLS", "Unity 6 with URP 2D lighting, Cinemachine, Input System, TextMesh Pro,\nUnity Gaming Services Leaderboards, Unity Version Control, GitHub." },
+            { "CODE ASSISTANCE", "Parts of the code and the level builder tool were written with help\nfrom an AI coding assistant (Claude, by Anthropic)." }
+        };
+        float y = 230f;
+        for (int i = 0; i < entries.GetLength(0); i++)
+        {
+            bool twoLines = entries[i, 1].Contains("\n");
+            TextMeshProUGUI heading = CreateText(panel.transform, entries[i, 0], new Vector2(0f, y), new Vector2(940f, 28f), 17f, FireflyGold);
+            heading.characterSpacing = 3f;
+            float bodyHeight = twoLines ? 52f : 28f;
+            CreateText(panel.transform, entries[i, 1], new Vector2(0f, y - 16f - bodyHeight * 0.5f), new Vector2(960f, bodyHeight), 19f, Paper);
+            y -= 28f + bodyHeight + 8f;
+        }
+
+        CreateText(panel.transform, "Thank you for playing.", new Vector2(0f, -305f), new Vector2(620f, 36f), 20f, FireflyGold);
+        creditsBackButton = CreateButton(panel.transform, "Credits Back Button", "BACK", new Vector2(0f, -362f), HideCredits);
 
         creditsOverlay.SetActive(false);
     }
@@ -171,6 +193,7 @@ public class MenuController : MonoBehaviour
             colorMultiplier = 1f,
             fadeDuration = 0.12f
         };
+        button.onClick.AddListener(GameAudio.Click);
         button.onClick.AddListener(onClick);
 
         TextMeshProUGUI text = CreateText(buttonObject.transform, label, Vector2.zero, new Vector2(400f, 60f), 25f, Ink);

@@ -152,6 +152,7 @@ public static class GlimmerUI
             colorMultiplier = 1f,
             fadeDuration = 0.12f
         };
+        button.onClick.AddListener(GameAudio.Click);
         button.onClick.AddListener(onClick);
 
         TextMeshProUGUI text = CreateText(buttonObject.transform, label, Vector2.zero, size - new Vector2(20f, 6f), size.y < 60f ? 21f : 25f, Ink);

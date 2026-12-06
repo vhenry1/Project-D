@@ -134,6 +134,11 @@ public class LevelManager : MonoBehaviour
         // The grey-to-color shift.
         Restoration = gameObject.AddComponent<LevelRestoration>();
 
+        // Firefly art (lost fireflies copy it in their Start), sounds, and particles.
+        FireflyArt.Apply(player.gameObject);
+        GameAudio.HookLevel(player, glow, pulse, this);
+        gameObject.AddComponent<GameEffects>().Hook(player, glow, pulse);
+
         GlimmerUI.EnsureEventSystem();
         BuildHud();
         BuildPauseMenu();

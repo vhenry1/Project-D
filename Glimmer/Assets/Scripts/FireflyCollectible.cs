@@ -56,6 +56,15 @@ public class FireflyCollectible : MonoBehaviour
             sprite.color = playerSprite.color;
             sprite.sharedMaterial = playerSprite.sharedMaterial;
             transform.localScale = player.transform.localScale * sizeComparedToPlayer;
+
+            // Flap the same wings as the player (see FireflyArt).
+            FireflyAnimator playerWings = player.GetComponent<FireflyAnimator>();
+            if (playerWings != null)
+            {
+                FireflyAnimator wings = GetComponent<FireflyAnimator>();
+                if (wings == null) wings = gameObject.AddComponent<FireflyAnimator>();
+                wings.Frames = playerWings.Frames;
+            }
         }
 
         UnityEngine.Rendering.Universal.Light2D playerLight = player.GetComponent<UnityEngine.Rendering.Universal.Light2D>();

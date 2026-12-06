@@ -43,6 +43,12 @@ public class PlayerController : MonoBehaviour
     public bool IsDashing => dashTimeLeft > 0f;
     public float HoverDuration { get => hoverDuration; set => hoverDuration = value; }
 
+    /// <summary>Raised on every jump and dash (sound and particles listen).</summary>
+    public event System.Action Jumped;
+    public event System.Action Dashed;
+    /// <summary>-1 facing left, 1 facing right.</summary>
+    public float Facing => facing;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
@@ -121,6 +127,7 @@ public class PlayerController : MonoBehaviour
             body.linearVelocity = new Vector2(body.linearVelocity.x, jumpForce);
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
+            Jumped?.Invoke();
         }
 
         // Hover: holding jump while falling slows the fall until hover time runs out.
@@ -138,6 +145,7 @@ public class PlayerController : MonoBehaviour
         dashCooldownLeft = dashCooldown;
         dashAvailable = false;     // one air dash until you land again
         body.gravityScale = 0f;
+        Dashed?.Invoke();
     }
 
     /// <summary>Moves the player to a point and clears momentum (checkpoints, pits).</summary>
