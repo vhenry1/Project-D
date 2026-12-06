@@ -107,11 +107,12 @@ public class MenuController : MonoBehaviour
         Image titleRule = CreateImage("Title Rule", mainMenu.transform, new Vector2(0f, 187f), new Vector2(150f, 2f), new Color(1f, 0.79f, 0.38f, 0.68f));
         titleRule.raycastTarget = false;
 
-        playButton = CreateButton(mainMenu.transform, "Play Button", "PLAY", new Vector2(0f, 100f), Play);
-        CreateButton(mainMenu.transform, "Options Button", "OPTIONS", new Vector2(0f, 15f), ShowOptions);
-        CreateButton(mainMenu.transform, "Gallery Button", "MEMORY GALLERY", new Vector2(0f, -70f), ShowGallery);
-        CreateButton(mainMenu.transform, "Credits Button", "CREDITS", new Vector2(0f, -155f), ShowCredits);
-        CreateButton(mainMenu.transform, "Quit Button", "QUIT", new Vector2(0f, -240f), Quit);
+        playButton = CreateButton(mainMenu.transform, "Play Button", "PLAY", new Vector2(0f, 115f), Play);
+        CreateButton(mainMenu.transform, "Options Button", "OPTIONS", new Vector2(0f, 38f), ShowOptions);
+        CreateButton(mainMenu.transform, "High Scores Button", "HIGH SCORES", new Vector2(0f, -39f), ShowHighScores);
+        CreateButton(mainMenu.transform, "Gallery Button", "MEMORY GALLERY", new Vector2(0f, -116f), ShowGallery);
+        CreateButton(mainMenu.transform, "Credits Button", "CREDITS", new Vector2(0f, -193f), ShowCredits);
+        CreateButton(mainMenu.transform, "Quit Button", "QUIT", new Vector2(0f, -270f), Quit);
 
         TextMeshProUGUI footer = CreateText(mainMenu.transform, "A SMALL LIGHT IN THE WOODS", new Vector2(0f, -470f), new Vector2(800f, 34f), 25f, new Color(0.93f, 0.88f, 0.73f, 0.76f));
         footer.characterSpacing = 4f;
@@ -262,6 +263,11 @@ public class MenuController : MonoBehaviour
     {
         creditsOverlay.SetActive(false);
         EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+    }
+
+    private void ShowHighScores()
+    {
+        SceneManager.LoadScene(HighScoresMenu.SceneName);
     }
 
     private void Play()

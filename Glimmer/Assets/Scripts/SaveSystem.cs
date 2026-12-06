@@ -23,6 +23,19 @@ public class UpgradeRecord
     public int level;
 }
 
+/// <summary>One finished run, used by the local and global leaderboards.</summary>
+[Serializable]
+public class ScoreEntry
+{
+    public string level;      // "Level1"
+    public string name;       // player name at the time
+    public float time;        // seconds to clear the level (lower is better)
+    public int stars;
+    public int pollen;
+    public Difficulty difficulty;
+    public string date;       // "2026-12-06"
+}
+
 [Serializable]
 public class SaveData
 {
@@ -32,6 +45,11 @@ public class SaveData
     public List<string> muralsFound = new List<string>();
     public List<UpgradeRecord> upgrades = new List<UpgradeRecord>();
     public int pollen;
+
+    // Leaderboards
+    public string playerName = "";
+    public List<ScoreEntry> localScores = new List<ScoreEntry>();
+    public List<ScoreEntry> pendingGlobalScores = new List<ScoreEntry>(); // not uploaded yet (offline)
 
     // Settings
     public Difficulty difficulty = Difficulty.Normal;
@@ -81,6 +99,9 @@ public static class SaveSystem
         if (data.rescuedFireflies == null) data.rescuedFireflies = new List<string>();
         if (data.muralsFound == null) data.muralsFound = new List<string>();
         if (data.upgrades == null) data.upgrades = new List<UpgradeRecord>();
+        if (data.playerName == null) data.playerName = "";
+        if (data.localScores == null) data.localScores = new List<ScoreEntry>();
+        if (data.pendingGlobalScores == null) data.pendingGlobalScores = new List<ScoreEntry>();
     }
 
     public static void Save()
@@ -104,7 +125,8 @@ public static class SaveSystem
             difficulty = Data.difficulty,
             volume = Data.volume,
             fullscreen = Data.fullscreen,
-            glowColor = Data.glowColor
+            glowColor = Data.glowColor,
+            playerName = Data.playerName
         };
         data = fresh;
         Save();

@@ -36,6 +36,8 @@ public class LevelManager : MonoBehaviour
     public int PollenThisRun { get; private set; }
     public int PollenInLevel { get; private set; }
     public LevelRestoration Restoration { get; private set; }
+    /// <summary>Seconds spent playing this run (pauses don't count). Used for the leaderboards.</summary>
+    public float RunTime { get; private set; }
 
     public RunState State { get; private set; } = RunState.Playing;
     public event Action<RunState> StateChanged;
@@ -173,6 +175,8 @@ public class LevelManager : MonoBehaviour
 
     private void Update()
     {
+        if (State == RunState.Playing) RunTime += Time.deltaTime;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame))
         {
@@ -250,13 +254,24 @@ public class LevelManager : MonoBehaviour
             SaveSystem.Data.pollen += PollenThisRun;
             FireflyProgress.MarkLevelCompleted(levelName); // also saves
         }
-        completeStatsText.text = "POLLEN " + PollenThisRun + " / " + PollenInLevel + "   ·   " + stars + " / 3 STARS";
+        completeStatsText.text = "POLLEN " + PollenThisRun + " / " + PollenInLevel + "   ·   " + stars + " / 3 STARS"
+                                 + "\nTIME " + Leaderboards.FormatTime(RunTime) + LeaderboardNote(stars);
         Time.timeScale = 0f;
         player.InputLocked = true;
         UpdateMedals(completeFireflyText, completeMedals, "FIREFLIES RESCUED: ");
         completeOverlay.SetActive(true);
         EventSystem.current.SetSelectedGameObject(completeFirstButton.gameObject);
         StartCoroutine(ReturnToLevelSelectAfterDelay());
+    }
+
+    /// <summary>Saves the run to the local and global leaderboards and returns a line for the complete screen.</summary>
+    private string LeaderboardNote(int stars)
+    {
+        if (!FireflyProgress.IsLevelScene(levelName)) return "";
+        float? previousBest = LocalLeaderboard.BestTime(levelName);
+        int place = Leaderboards.Submit(levelName, RunTime, stars, PollenThisRun);
+        if (previousBest == null || RunTime < previousBest.Value) return "   ·   NEW BEST TIME!";
+        return place > 0 ? "   ·   #" + place + " ON YOUR BOARD" : "";
     }
 
     private System.Collections.IEnumerator ReturnToLevelSelectAfterDelay()
@@ -482,7 +497,7 @@ public class LevelManager : MonoBehaviour
         completeFireflyText = GlimmerUI.CreateText(card.transform, "", new Vector2(0f, 145f), new Vector2(560f, 42f), 22f, GlimmerUI.FireflyGold);
         completeFireflyText.characterSpacing = 2f;
         completeMedals = BuildMedals(card.transform, new Vector2(-100f, 75f), 64f, 100f);
-        completeStatsText = GlimmerUI.CreateText(card.transform, "", new Vector2(0f, 18f), new Vector2(600f, 34f), 21f, GlimmerUI.Paper);
+        completeStatsText = GlimmerUI.CreateText(card.transform, "", new Vector2(0f, 4f), new Vector2(640f, 62f), 20f, GlimmerUI.Paper);
         completeStatsText.characterSpacing = 2f;
         GlimmerUI.CreateText(card.transform, "Returning to level select...", new Vector2(0f, -18f), new Vector2(560f, 30f), 17f,
             new Color(0.93f, 0.88f, 0.73f, 0.7f));
