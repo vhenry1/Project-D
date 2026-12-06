@@ -130,7 +130,12 @@ public static class GlimmerUI
 
     public static Button CreateButton(Transform parent, string label, Vector2 position, UnityEngine.Events.UnityAction onClick)
     {
-        GameObject buttonObject = CreateRect(label + " Button", parent, position, new Vector2(420f, 66f));
+        return CreateButton(parent, label, position, new Vector2(420f, 66f), onClick);
+    }
+
+    public static Button CreateButton(Transform parent, string label, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject buttonObject = CreateRect(label + " Button", parent, position, size);
         Image image = buttonObject.AddComponent<Image>();
         image.sprite = Solid;
         image.color = new Color(0.92f, 0.86f, 0.70f, 0.92f);
@@ -149,10 +154,25 @@ public static class GlimmerUI
         };
         button.onClick.AddListener(onClick);
 
-        TextMeshProUGUI text = CreateText(buttonObject.transform, label, Vector2.zero, new Vector2(400f, 60f), 25f, Ink);
+        TextMeshProUGUI text = CreateText(buttonObject.transform, label, Vector2.zero, size - new Vector2(20f, 6f), size.y < 60f ? 21f : 25f, Ink);
         text.fontStyle = FontStyles.Bold;
-        text.characterSpacing = 4f;
+        text.characterSpacing = size.y < 60f ? 2f : 4f;
         return button;
+    }
+
+    /// <summary>Shows a button as the chosen one in a row of choices (gold instead of paper).</summary>
+    public static void SetChosen(Button button, bool chosen)
+    {
+        ColorBlock colors = button.colors;
+        colors.normalColor = chosen ? FireflyGold : new Color(0.92f, 0.86f, 0.70f, 0.92f);
+        button.colors = colors;
+    }
+
+    /// <summary>Sets a button's label text.</summary>
+    public static void SetLabel(Button button, string label)
+    {
+        TextMeshProUGUI text = button.GetComponentInChildren<TextMeshProUGUI>();
+        if (text != null) text.text = label;
     }
 
     public static Slider CreateVolumeSlider(Transform parent, Vector2 position)
@@ -183,7 +203,7 @@ public static class GlimmerUI
         slider.handleRect = handle.rectTransform;
         slider.targetGraphic = handle;
         slider.value = AudioListener.volume;
-        slider.onValueChanged.AddListener(value => AudioListener.volume = value);
+        slider.onValueChanged.AddListener(SaveSystem.SetVolume);
         return slider;
     }
 

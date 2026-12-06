@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 
 // The firefly's glow is both its health and the fuel for the light pulse.
 // It drains slowly over time, drops when shadows hit you, and refills at glowing flowers.
@@ -30,6 +29,8 @@ public class GlowMeter : MonoBehaviour
     public float Glow { get; private set; }
     public float MaxGlow { get => maxGlow; set { maxGlow = value; Glow = Mathf.Min(Glow, maxGlow); } }
     public float DrainPerSecond { get => drainPerSecond; set => drainPerSecond = value; }
+    /// <summary>Difficulty scaling for damage (set by LevelManager).</summary>
+    public float DamageMultiplier { get; set; } = 1f;
     public float Fraction => maxGlow > 0f ? Glow / maxGlow : 0f;
 
     /// <summary>Raised whenever glow changes (HUD listens to this).</summary>
@@ -52,12 +53,12 @@ public class GlowMeter : MonoBehaviour
 
     private void OnEnable()
     {
-        FireflyProgress.FireflyFound += OnFireflyFound;
+        FireflyCollectible.Collected += OnFireflyCollected;
     }
 
     private void OnDisable()
     {
-        FireflyProgress.FireflyFound -= OnFireflyFound;
+        FireflyCollectible.Collected -= OnFireflyCollected;
     }
 
     private void Start()
@@ -94,7 +95,7 @@ public class GlowMeter : MonoBehaviour
             return;
         }
         hitTimer = hitCooldown;
-        Change(-amount);
+        Change(-amount * DamageMultiplier);
         Damaged?.Invoke();
     }
 
@@ -138,7 +139,7 @@ public class GlowMeter : MonoBehaviour
             return;
         }
 
-        int rescued = FireflyProgress.GetFirefliesFoundSafe(SceneManager.GetActiveScene().name);
+        int rescued = LevelManager.Instance != null ? LevelManager.Instance.FirefliesThisRun : 0;
         float fullRadius = baseRadius + rescued * radiusPerFirefly;
         float targetRadius = Mathf.Lerp(fullRadius * minRadiusFraction, fullRadius, Fraction);
 
@@ -149,7 +150,7 @@ public class GlowMeter : MonoBehaviour
         glowLight.intensity = baseIntensity * Mathf.Lerp(0.6f, 1f, Fraction) * flicker;
     }
 
-    private void OnFireflyFound(string levelSceneName, int found)
+    private void OnFireflyCollected(FireflyCollectible firefly)
     {
         // A rescued firefly also gives back some glow.
         Refill(maxGlow * 0.25f);

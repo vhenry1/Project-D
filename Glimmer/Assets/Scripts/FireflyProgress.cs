@@ -1,13 +1,11 @@
 using System;
 using UnityEngine;
 
+// Which fireflies have been rescued and which levels are complete.
+// Stored in the JSON save file through SaveSystem (it used to be PlayerPrefs).
 public static class FireflyProgress
 {
     public const int MaxFirefliesPerLevel = 3;
-
-    private const string ProgressKeyPrefix = "Glimmer.FirefliesFound.";
-    private const string CollectedKeyPrefix = "Glimmer.FireflyCollected.";
-    private const string CompletedKeyPrefix = "Glimmer.LevelCompleted.";
 
     /// <summary>Raised when a new firefly is rescued: (level scene name, fireflies found in that level).</summary>
     public static event Action<string, int> FireflyFound;
@@ -25,20 +23,23 @@ public static class FireflyProgress
 
     public static bool IsLevelCompleted(string levelSceneName)
     {
-        return PlayerPrefs.GetInt(CompletedKeyPrefix + levelSceneName, 0) == 1;
+        LevelRecord record = SaveSystem.GetLevel(levelSceneName);
+        return record != null && record.completed;
     }
 
     public static void MarkLevelCompleted(string levelSceneName)
     {
         ValidateLevelScene(levelSceneName);
-        PlayerPrefs.SetInt(CompletedKeyPrefix + levelSceneName, 1);
-        PlayerPrefs.Save();
+        SaveSystem.GetLevel(levelSceneName, true).completed = true;
+        SaveSystem.Save();
     }
 
     public static int GetFirefliesFound(string levelSceneName)
     {
         ValidateLevelScene(levelSceneName);
-        return Mathf.Clamp(PlayerPrefs.GetInt(ProgressKeyPrefix + levelSceneName, 0), 0, MaxFirefliesPerLevel);
+        string prefix = levelSceneName + "/";
+        int found = SaveSystem.Data.rescuedFireflies.FindAll(id => id.StartsWith(prefix)).Count;
+        return Mathf.Clamp(found, 0, MaxFirefliesPerLevel);
     }
 
     public static int RecordFireflyFound(string levelSceneName, string fireflyId)
@@ -49,19 +50,14 @@ public static class FireflyProgress
             throw new ArgumentException("A firefly ID is required.", nameof(fireflyId));
         }
 
-        string collectedKey = CollectedKeyPrefix + levelSceneName + "." + fireflyId;
-        if (PlayerPrefs.GetInt(collectedKey, 0) == 1)
+        string key = levelSceneName + "/" + fireflyId;
+        if (SaveSystem.Data.rescuedFireflies.Contains(key))
         {
             return GetFirefliesFound(levelSceneName);
         }
 
-        int found = GetFirefliesFound(levelSceneName);
-        if (found < MaxFirefliesPerLevel)
-        {
-            PlayerPrefs.SetInt(ProgressKeyPrefix + levelSceneName, found + 1);
-        }
-        PlayerPrefs.SetInt(collectedKey, 1);
-        PlayerPrefs.Save();
+        SaveSystem.Data.rescuedFireflies.Add(key);
+        SaveSystem.Save();
         int nowFound = GetFirefliesFound(levelSceneName);
         FireflyFound?.Invoke(levelSceneName, nowFound);
         return nowFound;

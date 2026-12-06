@@ -17,7 +17,7 @@ public class MenuController : MonoBehaviour
     private GameObject creditsOverlay;
     private Button playButton;
     private Button creditsBackButton;
-    private Slider volumeSlider;
+    private GameObject galleryOverlay;
 
     private void Awake()
     {
@@ -84,7 +84,8 @@ public class MenuController : MonoBehaviour
         wash.raycastTarget = false;
 
         BuildMainMenu(canvasObject.transform);
-        BuildOptionsPanel(canvasObject.transform);
+        optionsOverlay = OptionsMenu.Create(canvasObject.transform, HideOptions);
+        galleryOverlay = GalleryMenu.Create(canvasObject.transform, HideGallery);
         BuildCreditsPanel(canvasObject.transform);
         EventSystem.current.SetSelectedGameObject(playButton.gameObject);
     }
@@ -106,66 +107,14 @@ public class MenuController : MonoBehaviour
         Image titleRule = CreateImage("Title Rule", mainMenu.transform, new Vector2(0f, 187f), new Vector2(150f, 2f), new Color(1f, 0.79f, 0.38f, 0.68f));
         titleRule.raycastTarget = false;
 
-        playButton = CreateButton(mainMenu.transform, "Play Button", "PLAY", new Vector2(0f, 70f), Play);
-        CreateButton(mainMenu.transform, "Options Button", "OPTIONS", new Vector2(0f, -15f), ShowOptions);
-        CreateButton(mainMenu.transform, "Credits Button", "CREDITS", new Vector2(0f, -100f), ShowCredits);
-        CreateButton(mainMenu.transform, "Quit Button", "QUIT", new Vector2(0f, -185f), Quit);
+        playButton = CreateButton(mainMenu.transform, "Play Button", "PLAY", new Vector2(0f, 100f), Play);
+        CreateButton(mainMenu.transform, "Options Button", "OPTIONS", new Vector2(0f, 15f), ShowOptions);
+        CreateButton(mainMenu.transform, "Gallery Button", "MEMORY GALLERY", new Vector2(0f, -70f), ShowGallery);
+        CreateButton(mainMenu.transform, "Credits Button", "CREDITS", new Vector2(0f, -155f), ShowCredits);
+        CreateButton(mainMenu.transform, "Quit Button", "QUIT", new Vector2(0f, -240f), Quit);
 
         TextMeshProUGUI footer = CreateText(mainMenu.transform, "A SMALL LIGHT IN THE WOODS", new Vector2(0f, -470f), new Vector2(800f, 34f), 25f, new Color(0.93f, 0.88f, 0.73f, 0.76f));
         footer.characterSpacing = 4f;
-    }
-
-    private void BuildOptionsPanel(Transform parent)
-    {
-        optionsOverlay = CreateModalBackground(parent, "Options Overlay");
-        GameObject panel = CreateModalCard(optionsOverlay.transform, "Options Card", new Vector2(680f, 490f));
-
-        CreateText(panel.transform, "OPTIONS", new Vector2(0f, 155f), new Vector2(560f, 70f), 48f, Paper).fontStyle = FontStyles.Bold;
-        CreateText(panel.transform, "MASTER VOLUME", new Vector2(0f, 45f), new Vector2(440f, 44f), 22f, FireflyGold).characterSpacing = 2f;
-
-        GameObject sliderObject = CreateRect("Volume Slider", panel.transform, new Vector2(0f, -25f), new Vector2(420f, 30f));
-        Image trackImage = sliderObject.AddComponent<Image>();
-        trackImage.sprite = solidSprite;
-        trackImage.color = new Color(0.35f, 0.46f, 0.40f, 1f);
-        volumeSlider = sliderObject.AddComponent<Slider>();
-        volumeSlider.minValue = 0f;
-        volumeSlider.maxValue = 1f;
-        volumeSlider.direction = Slider.Direction.LeftToRight;
-
-        GameObject fillArea = CreateRect("Fill Area", sliderObject.transform, Vector2.zero, Vector2.zero);
-        RectTransform fillAreaRect = fillArea.GetComponent<RectTransform>();
-        fillAreaRect.anchorMin = Vector2.zero;
-        fillAreaRect.anchorMax = Vector2.one;
-        fillAreaRect.offsetMin = new Vector2(8f, 5f);
-        fillAreaRect.offsetMax = new Vector2(-8f, -5f);
-
-        GameObject fill = CreateRect("Fill", fillArea.transform, Vector2.zero, Vector2.zero);
-        RectTransform fillRect = fill.GetComponent<RectTransform>();
-        fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = Vector2.zero;
-        fillRect.offsetMax = Vector2.zero;
-        Image fillImage = fill.AddComponent<Image>();
-        fillImage.sprite = solidSprite;
-        fillImage.color = FireflyGold;
-
-        GameObject handle = CreateRect("Handle", sliderObject.transform, Vector2.zero, new Vector2(26f, 34f));
-        Image handleImage = handle.AddComponent<Image>();
-        handleImage.sprite = solidSprite;
-        handleImage.color = Paper;
-        RectTransform handleRect = handle.GetComponent<RectTransform>();
-        handleRect.anchorMin = new Vector2(0f, 0.5f);
-        handleRect.anchorMax = new Vector2(0f, 0.5f);
-        handleRect.pivot = new Vector2(0.5f, 0.5f);
-
-        volumeSlider.fillRect = fillRect;
-        volumeSlider.handleRect = handleRect;
-        volumeSlider.targetGraphic = handleImage;
-        volumeSlider.value = AudioListener.volume;
-        volumeSlider.onValueChanged.AddListener(value => AudioListener.volume = value);
-
-        CreateButton(panel.transform, "Options Back Button", "BACK", new Vector2(0f, -145f), HideOptions);
-        optionsOverlay.SetActive(false);
     }
 
     private void BuildCreditsPanel(Transform parent)
@@ -283,13 +232,23 @@ public class MenuController : MonoBehaviour
 
     private void ShowOptions()
     {
-        optionsOverlay.SetActive(true);
-        EventSystem.current.SetSelectedGameObject(volumeSlider.gameObject);
+        optionsOverlay.SetActive(true); // OptionsMenu selects its first control
     }
 
     private void HideOptions()
     {
         optionsOverlay.SetActive(false);
+        EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+    }
+
+    private void ShowGallery()
+    {
+        galleryOverlay.SetActive(true);
+    }
+
+    private void HideGallery()
+    {
+        galleryOverlay.SetActive(false);
         EventSystem.current.SetSelectedGameObject(playButton.gameObject);
     }
 

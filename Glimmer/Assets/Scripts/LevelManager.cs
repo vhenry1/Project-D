@@ -23,6 +23,19 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private string mainMenuScene = "MainMenu";
     [Tooltip("Seconds the control hints stay on screen at the start of a level.")]
     [SerializeField] private float hintSeconds = 8f;
+    [Tooltip("Rescuing every firefly in the level completes it.")]
+    [SerializeField] private bool winWhenAllFirefliesRescued = true;
+    [Tooltip("Seconds the level complete screen shows before returning to level select.")]
+    [SerializeField] private float returnToLevelSelectDelay = 3f;
+
+    /// <summary>Fireflies rescued during this run of the level.</summary>
+    public int FirefliesThisRun { get; private set; }
+    /// <summary>Fireflies placed in this level when it started.</summary>
+    public int FirefliesInLevel { get; private set; }
+    /// <summary>Pollen collected this run (added to the saved total when the level is completed).</summary>
+    public int PollenThisRun { get; private set; }
+    public int PollenInLevel { get; private set; }
+    public LevelRestoration Restoration { get; private set; }
 
     public RunState State { get; private set; } = RunState.Playing;
     public event Action<RunState> StateChanged;
@@ -47,6 +60,13 @@ public class LevelManager : MonoBehaviour
     private Button resumeButton;
     private Button retryButton;
     private Button completeFirstButton;
+    private TextMeshProUGUI pollenText;
+    private TextMeshProUGUI restoredText;
+    private TextMeshProUGUI completeStatsText;
+    private GameObject muralPopup;
+    private TextMeshProUGUI muralTitle;
+    private TextMeshProUGUI muralStory;
+    private float muralTimer;
     private float hintTimer;
     private float flashTimer;
 
@@ -94,8 +114,21 @@ public class LevelManager : MonoBehaviour
         // (Unity objects shouldn't use ??, so check for null the long way.)
         glow = player.GetComponent<GlowMeter>();
         if (glow == null) glow = player.gameObject.AddComponent<GlowMeter>();
-        if (player.GetComponent<LightPulse>() == null) player.gameObject.AddComponent<LightPulse>();
+        LightPulse pulse = player.GetComponent<LightPulse>();
+        if (pulse == null) pulse = player.gameObject.AddComponent<LightPulse>();
         respawnPoint = player.transform.position;
+        FirefliesInLevel = FindObjectsByType<FireflyCollectible>(FindObjectsSortMode.None).Length;
+        PollenInLevel = FindObjectsByType<PollenPickup>(FindObjectsSortMode.None).Length;
+
+        // Difficulty, shop upgrades, and the chosen glow color.
+        glow.DrainPerSecond *= GameSettings.DrainMultiplier;
+        glow.DamageMultiplier = GameSettings.DamageMultiplier;
+        Upgrades.ApplyTo(player, glow, pulse);
+        UnityEngine.Rendering.Universal.Light2D playerLight = player.GetComponent<UnityEngine.Rendering.Universal.Light2D>();
+        if (playerLight != null) playerLight.color = GameSettings.GlowColor;
+
+        // The grey-to-color shift.
+        Restoration = gameObject.AddComponent<LevelRestoration>();
 
         GlimmerUI.EnsureEventSystem();
         BuildHud();
@@ -106,7 +139,10 @@ public class LevelManager : MonoBehaviour
         glow.GlowChanged += OnGlowChanged;
         glow.GlowEmptied += Lose;
         glow.Damaged += OnDamaged;
-        FireflyProgress.FireflyFound += OnFireflyFound;
+        FireflyCollectible.Collected += OnFireflyCollected;
+        PollenPickup.Collected += OnPollenCollected;
+        MuralLibrary.Found += OnMuralFound;
+        Restoration.ProgressChanged += OnRestorationChanged;
     }
 
     private void OnDestroy()
@@ -118,7 +154,9 @@ public class LevelManager : MonoBehaviour
             glow.GlowEmptied -= Lose;
             glow.Damaged -= OnDamaged;
         }
-        FireflyProgress.FireflyFound -= OnFireflyFound;
+        FireflyCollectible.Collected -= OnFireflyCollected;
+        PollenPickup.Collected -= OnPollenCollected;
+        MuralLibrary.Found -= OnMuralFound;
         Time.timeScale = 1f;
     }
 
@@ -126,6 +164,8 @@ public class LevelManager : MonoBehaviour
     {
         OnGlowChanged(glow.Glow, glow.MaxGlow);
         RefreshFireflies();
+        RefreshPollen();
+        OnRestorationChanged(0f);
         hintTimer = hintSeconds;
     }
 
@@ -150,6 +190,14 @@ public class LevelManager : MonoBehaviour
         {
             flashTimer -= Time.unscaledDeltaTime;
             glowFlash.color = new Color(1f, 0.35f, 0.3f, Mathf.Clamp01(flashTimer / 0.3f) * 0.8f);
+        }
+
+        // Mural popup fades out after a few seconds.
+        if (muralTimer > 0f)
+        {
+            muralTimer -= Time.unscaledDeltaTime;
+            muralPopup.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(muralTimer);
+            if (muralTimer <= 0f) muralPopup.SetActive(false);
         }
     }
 
@@ -188,12 +236,32 @@ public class LevelManager : MonoBehaviour
     {
         if (State != RunState.Playing) return;
         SetState(RunState.Won);
-        if (FireflyProgress.IsLevelScene(levelName)) FireflyProgress.MarkLevelCompleted(levelName);
+        int stars = 1
+                    + (FirefliesThisRun >= FireflyProgress.MaxFirefliesPerLevel ? 1 : 0)
+                    + (PollenInLevel > 0 && PollenThisRun >= Mathf.CeilToInt(PollenInLevel * 0.8f) ? 1 : 0);
+        if (FireflyProgress.IsLevelScene(levelName))
+        {
+            // Bank the pollen and remember the best result.
+            LevelRecord record = SaveSystem.GetLevel(levelName, true);
+            record.bestStars = Mathf.Max(record.bestStars, stars);
+            record.bestPollen = Mathf.Max(record.bestPollen, PollenThisRun);
+            SaveSystem.Data.pollen += PollenThisRun;
+            FireflyProgress.MarkLevelCompleted(levelName); // also saves
+        }
+        completeStatsText.text = "POLLEN " + PollenThisRun + " / " + PollenInLevel + "   ·   " + stars + " / 3 STARS";
         Time.timeScale = 0f;
         player.InputLocked = true;
         UpdateMedals(completeFireflyText, completeMedals, "FIREFLIES RESCUED: ");
         completeOverlay.SetActive(true);
         EventSystem.current.SetSelectedGameObject(completeFirstButton.gameObject);
+        StartCoroutine(ReturnToLevelSelectAfterDelay());
+    }
+
+    private System.Collections.IEnumerator ReturnToLevelSelectAfterDelay()
+    {
+        // Realtime, because the game is paused (timeScale 0) on the complete screen.
+        yield return new WaitForSecondsRealtime(returnToLevelSelectDelay);
+        GoToLevelSelect();
     }
 
     private void SetState(RunState state)
@@ -257,14 +325,51 @@ public class LevelManager : MonoBehaviour
 
     private void OnDamaged() => flashTimer = 0.3f;
 
-    private void OnFireflyFound(string scene, int found) => RefreshFireflies();
+    private void OnFireflyCollected(FireflyCollectible firefly)
+    {
+        FirefliesThisRun++;
+        RefreshFireflies();
+        if (winWhenAllFirefliesRescued && FirefliesInLevel > 0 && FirefliesThisRun >= FirefliesInLevel)
+        {
+            Win();
+        }
+    }
+
+    private void OnPollenCollected(PollenPickup pollen)
+    {
+        PollenThisRun++;
+        RefreshPollen();
+    }
+
+    private void RefreshPollen()
+    {
+        int murals = MuralLibrary.CountFound(levelName);
+        int muralTotal = MuralLibrary.CountInLevel(levelName);
+        pollenText.text = "POLLEN " + PollenThisRun + " / " + PollenInLevel
+                          + (muralTotal > 0 ? "   ·   MURALS " + murals + " / " + muralTotal : "");
+    }
+
+    private void OnRestorationChanged(float progress)
+    {
+        restoredText.text = "FOREST RESTORED " + Mathf.RoundToInt(progress * 100f) + "%";
+    }
+
+    private void OnMuralFound(MuralInfo mural)
+    {
+        muralTitle.text = "MURAL FOUND  ·  " + mural.Title.ToUpperInvariant();
+        muralStory.text = mural.Story;
+        muralPopup.SetActive(true);
+        muralTimer = 7f;
+        RefreshPollen();
+    }
 
     private void RefreshFireflies() => UpdateMedals(fireflyText, fireflyMedals, "FIREFLIES ");
 
     private void UpdateMedals(TextMeshProUGUI label, Image[] medals, string prefix)
     {
-        int found = FireflyProgress.GetFirefliesFoundSafe(levelName);
-        label.text = prefix + found + " / " + FireflyProgress.MaxFirefliesPerLevel;
+        int found = FirefliesThisRun;
+        int total = Mathf.Max(FirefliesInLevel, FireflyProgress.MaxFirefliesPerLevel);
+        label.text = prefix + found + " / " + total;
         for (int i = 0; i < medals.Length; i++)
         {
             medals[i].color = found > i ? GlimmerUI.FireflyGold : GlimmerUI.MedalUnfound;
@@ -292,6 +397,9 @@ public class LevelManager : MonoBehaviour
         glowFill.type = Image.Type.Filled;
         glowFill.fillMethod = Image.FillMethod.Horizontal;
         glowFlash = GlimmerUI.CreateImage("Glow Bar Flash", panel.transform, new Vector2(0f, -8f), new Vector2(440f, 26f), Color.clear);
+        restoredText = GlimmerUI.CreateText(panel.transform, "", new Vector2(0f, -44f), new Vector2(440f, 30f), 18f, new Color(0.93f, 0.88f, 0.73f, 0.85f));
+        restoredText.alignment = TextAlignmentOptions.Left;
+        restoredText.characterSpacing = 2f;
 
         // Firefly counter (top right)
         GameObject fireflies = GlimmerUI.CreateRect("Firefly Panel", root, new Vector2(-40f, -36f), new Vector2(360f, 120f));
@@ -301,9 +409,26 @@ public class LevelManager : MonoBehaviour
         fireflyText.characterSpacing = 3f;
         fireflyText.alignment = TextAlignmentOptions.Right;
         fireflyMedals = BuildMedals(fireflies.transform, new Vector2(60f, -16f), 34f, 50f);
+        pollenText = GlimmerUI.CreateText(fireflies.transform, "", new Vector2(-20f, -58f), new Vector2(420f, 30f), 18f, GlimmerUI.FireflyGold);
+        pollenText.alignment = TextAlignmentOptions.Right;
+        pollenText.characterSpacing = 2f;
+
+        // Mural popup (bottom center), shown when a mural is found.
+        muralPopup = GlimmerUI.CreateRect("Mural Popup", root, new Vector2(0f, 120f), new Vector2(900f, 130f));
+        GlimmerUI.Anchor(muralPopup.GetComponent<RectTransform>(), new Vector2(0.5f, 0f));
+        muralPopup.AddComponent<CanvasGroup>();
+        Image popupBack = muralPopup.AddComponent<Image>();
+        popupBack.sprite = GlimmerUI.Solid;
+        popupBack.color = GlimmerUI.Ink;
+        popupBack.raycastTarget = false;
+        muralTitle = GlimmerUI.CreateText(muralPopup.transform, "", new Vector2(0f, 34f), new Vector2(860f, 36f), 24f, GlimmerUI.FireflyGold);
+        muralTitle.fontStyle = FontStyles.Bold;
+        muralTitle.characterSpacing = 2f;
+        muralStory = GlimmerUI.CreateText(muralPopup.transform, "", new Vector2(0f, -18f), new Vector2(840f, 64f), 20f, GlimmerUI.Paper);
+        muralPopup.SetActive(false);
 
         // Control hints (bottom center), fade out after a few seconds
-        hintText = GlimmerUI.CreateText(root, "A/D MOVE   ·   SPACE JUMP (HOLD TO HOVER)   ·   SHIFT DASH   ·   E / CLICK LIGHT PULSE   ·   ESC PAUSE",
+        hintText = GlimmerUI.CreateText(root, "A/D MOVE   ·   SPACE JUMP (HOLD TO HOVER)   ·   SHIFT DASH   ·   E / CLICK LIGHT PULSE   ·   LIGHT LANTERNS TO RESTORE THE FOREST",
             new Vector2(0f, 50f), new Vector2(1600f, 40f), 22f, new Color(0.93f, 0.88f, 0.73f, 0.9f));
         GlimmerUI.Anchor(hintText.rectTransform, new Vector2(0.5f, 0f));
         hintText.characterSpacing = 2f;
@@ -349,14 +474,18 @@ public class LevelManager : MonoBehaviour
     private void BuildLevelComplete()
     {
         Canvas canvas = GlimmerUI.CreateCanvas("Level Complete Menu", 30);
-        GameObject card = GlimmerUI.CreateModal(canvas.transform, "Level Complete", new Vector2(720f, 600f), out completeOverlay);
+        GameObject card = GlimmerUI.CreateModal(canvas.transform, "Level Complete", new Vector2(720f, 640f), out completeOverlay);
         GlimmerUI.CreateText(card.transform, "THE LANTERN IS LIT", new Vector2(0f, 220f), new Vector2(640f, 70f), 46f, GlimmerUI.Paper).fontStyle = FontStyles.Bold;
         completeFireflyText = GlimmerUI.CreateText(card.transform, "", new Vector2(0f, 145f), new Vector2(560f, 42f), 22f, GlimmerUI.FireflyGold);
         completeFireflyText.characterSpacing = 2f;
-        completeMedals = BuildMedals(card.transform, new Vector2(-100f, 65f), 64f, 100f);
+        completeMedals = BuildMedals(card.transform, new Vector2(-100f, 75f), 64f, 100f);
+        completeStatsText = GlimmerUI.CreateText(card.transform, "", new Vector2(0f, 18f), new Vector2(600f, 34f), 21f, GlimmerUI.Paper);
+        completeStatsText.characterSpacing = 2f;
+        GlimmerUI.CreateText(card.transform, "Returning to level select...", new Vector2(0f, -18f), new Vector2(560f, 30f), 17f,
+            new Color(0.93f, 0.88f, 0.73f, 0.7f));
 
         string next = NextLevelScene();
-        float y = -50f;
+        float y = -75f;
         if (next != null)
         {
             completeFirstButton = GlimmerUI.CreateButton(card.transform, "NEXT LEVEL", new Vector2(0f, y), () => LoadScene(next));

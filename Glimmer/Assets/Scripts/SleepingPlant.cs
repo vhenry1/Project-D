@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -17,6 +18,9 @@ public class SleepingPlant : MonoBehaviour, ILightReactive
     [SerializeField] private ParticleSystem wakeParticles;
 
     private SpriteRenderer sprite;
+
+    /// <summary>Raised when any sleeping plant wakes up.</summary>
+    public static event Action<SleepingPlant> Woke;
 
     public bool IsAwake { get; private set; }
 
@@ -38,6 +42,7 @@ public class SleepingPlant : MonoBehaviour, ILightReactive
         if (blockingCollider != null) blockingCollider.enabled = false;
         if (awakeCollider != null) awakeCollider.enabled = true;
         if (wakeParticles != null) wakeParticles.Play();
+        Woke?.Invoke(this);
         StartCoroutine(Bloom());
     }
 

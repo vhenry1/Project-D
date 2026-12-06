@@ -24,6 +24,9 @@ public class LevelSelect : MonoBehaviour
     private Button level1PlayButton;
     private Button level2PlayButton;
     private Button level3PlayButton;
+    private GameObject shopOverlay;
+    private Button shopButton;
+    private TextMeshProUGUI pollenText;
 
     private void Awake()
     {
@@ -94,6 +97,8 @@ public class LevelSelect : MonoBehaviour
         BuildLevel1Panel(canvasObject.transform);
         BuildLevel2Panel(canvasObject.transform);
         BuildLevel3Panel(canvasObject.transform);
+        shopOverlay = UpgradeShopMenu.Create(canvasObject.transform, HideShop);
+        SaveSystem.Saved += RefreshPollen;
         EventSystem.current.SetSelectedGameObject(play1Button.gameObject);
     }
 
@@ -112,9 +117,18 @@ public class LevelSelect : MonoBehaviour
         Image titleRule = CreateImage("Title Rule", mainMenu.transform, new Vector2(0f, 187f), new Vector2(150f, 2f), new Color(1f, 0.79f, 0.38f, 0.68f));
         titleRule.raycastTarget = false;
 
-        play1Button = CreateButton(mainMenu.transform, "Play 1 Button", "LEVEL 1", new Vector2(0f, 70f), ShowLevel1);
-        play2Button = CreateButton(mainMenu.transform, "Play 2 Button", "LEVEL 2", new Vector2(0f, -15f), ShowLevel2);
-        play3Button = CreateButton(mainMenu.transform, "Play 3 Button", "LEVEL 3", new Vector2(0f, -100f), ShowLevel3);
+        // Difficulty applies to whichever level you play next.
+        CreateText(mainMenu.transform, "DIFFICULTY", new Vector2(0f, 160f), new Vector2(400f, 34f), 22f, FireflyGold).characterSpacing = 2f;
+        OptionsMenu.CreateDifficultyRow(mainMenu.transform, new Vector2(0f, 118f), new Vector2(0f, 12f));
+
+        play1Button = CreateButton(mainMenu.transform, "Play 1 Button", "LEVEL 1", new Vector2(0f, 20f), ShowLevel1);
+        play2Button = CreateButton(mainMenu.transform, "Play 2 Button", "LEVEL 2", new Vector2(0f, -65f), ShowLevel2);
+        play3Button = CreateButton(mainMenu.transform, "Play 3 Button", "LEVEL 3", new Vector2(0f, -150f), ShowLevel3);
+        shopButton = CreateButton(mainMenu.transform, "Shop Button", "UPGRADE SHOP", new Vector2(0f, -250f), ShowShop);
+        CreateButton(mainMenu.transform, "Main Menu Button", "MAIN MENU", new Vector2(0f, -335f), () => SceneManager.LoadScene("MainMenu"));
+        pollenText = CreateText(mainMenu.transform, "", new Vector2(0f, -400f), new Vector2(600f, 34f), 22f, FireflyGold);
+        pollenText.characterSpacing = 3f;
+        RefreshPollen();
 
         TextMeshProUGUI footer = CreateText(mainMenu.transform, "A SMALL LIGHT IN THE WOODS", new Vector2(0f, -470f), new Vector2(800f, 34f), 25f, new Color(0.93f, 0.88f, 0.73f, 0.76f));
         footer.characterSpacing = 4f;
@@ -173,6 +187,10 @@ public class LevelSelect : MonoBehaviour
             CreateText(medal.transform, (i + 1).ToString(), Vector2.zero, new Vector2(64f, 64f), 27f, Ink).fontStyle = FontStyles.Bold;
         }
 
+        TextMeshProUGUI bestText = CreateText(panel.transform, string.Empty, new Vector2(0f, -45f), new Vector2(620f, 34f), 20f, Paper);
+        bestText.gameObject.name = "Best Text";
+        bestText.characterSpacing = 2f;
+
         UpdateMedals(sceneName, progressText, medals);
         return panel;
     }
@@ -181,6 +199,16 @@ public class LevelSelect : MonoBehaviour
     {
         int firefliesFound = FireflyProgress.GetFirefliesFound(sceneName);
         progressText.text = "FIREFLIES FOUND: " + firefliesFound + " / " + FireflyProgress.MaxFirefliesPerLevel;
+        Transform best = progressText.transform.parent.Find("Best Text");
+        if (best != null)
+        {
+            LevelRecord record = SaveSystem.GetLevel(sceneName);
+            int murals = MuralLibrary.CountFound(sceneName);
+            int muralTotal = MuralLibrary.CountInLevel(sceneName);
+            string stars = record != null && record.completed ? "BEST " + record.bestStars + " / 3 STARS" : "NOT COMPLETED YET";
+            string muralText = muralTotal > 0 ? "   ·   MURALS " + murals + " / " + muralTotal : "";
+            best.GetComponent<TextMeshProUGUI>().text = stars + muralText;
+        }
         for (int i = 0; i < medals.Length; i++)
         {
             medals[i].color = firefliesFound > i ? FireflyGold : MedalUnfound;
@@ -368,6 +396,27 @@ public class LevelSelect : MonoBehaviour
     {
         level3Overlay.SetActive(false);
         EventSystem.current.SetSelectedGameObject(play3Button.gameObject);
+    }
+
+    private void ShowShop()
+    {
+        shopOverlay.SetActive(true);
+    }
+
+    private void HideShop()
+    {
+        shopOverlay.SetActive(false);
+        EventSystem.current.SetSelectedGameObject(shopButton.gameObject);
+    }
+
+    private void RefreshPollen()
+    {
+        if (pollenText != null) pollenText.text = "POLLEN: " + SaveSystem.Data.pollen;
+    }
+
+    private void OnDestroy()
+    {
+        SaveSystem.Saved -= RefreshPollen;
     }
 
     private void LoadLevel(string sceneName)
