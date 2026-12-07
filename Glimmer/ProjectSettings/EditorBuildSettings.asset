@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/Scenes/LevelSelect.unity
     guid: 0639ca12f38a92c40b049406523574b0
   - enabled: 1
+    path: Assets/Scenes/HighScores.unity
+    guid: d63fb78f38ab76743905aaa4a76afba8
+  - enabled: 1
     path: Assets/Scenes/Level1.unity
     guid: ed76eba25d532f44ebf11ac3b4ab9650
   - enabled: 1
