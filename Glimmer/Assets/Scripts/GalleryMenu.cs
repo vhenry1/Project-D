@@ -15,7 +15,7 @@ public class GalleryMenu : MonoBehaviour
 
     public static GameObject Create(Transform parent, UnityAction onBack)
     {
-        GameObject card = GlimmerUI.CreateModal(parent, "Memory Gallery", new Vector2(1300f, 860f), out GameObject overlay);
+        GameObject card = GlimmerUI.CreateModal(parent, "Memory Gallery", new Vector2(1300f, 1010f), out GameObject overlay);
         GalleryMenu menu = overlay.AddComponent<GalleryMenu>();
         menu.Build(card.transform, onBack);
         overlay.SetActive(false);
@@ -24,8 +24,8 @@ public class GalleryMenu : MonoBehaviour
 
     private void Build(Transform card, UnityAction onBack)
     {
-        GlimmerUI.CreateText(card, "MEMORY GALLERY", new Vector2(0f, 365f), new Vector2(800f, 70f), 48f, GlimmerUI.Paper).fontStyle = FontStyles.Bold;
-        countText = GlimmerUI.CreateText(card, "", new Vector2(0f, 305f), new Vector2(700f, 36f), 22f, GlimmerUI.FireflyGold);
+        GlimmerUI.CreateText(card, "MEMORY GALLERY", new Vector2(0f, 455f), new Vector2(800f, 70f), 48f, GlimmerUI.Paper).fontStyle = FontStyles.Bold;
+        countText = GlimmerUI.CreateText(card, "", new Vector2(0f, 400f), new Vector2(700f, 36f), 22f, GlimmerUI.FireflyGold);
         countText.characterSpacing = 2f;
 
         MuralInfo[] all = MuralLibrary.All;
@@ -36,17 +36,18 @@ public class GalleryMenu : MonoBehaviour
         {
             int column = i % 3;
             int row = i / 3;
-            Vector2 center = new Vector2((column - 1) * 410f, 140f - row * 290f);
-            tiles[i] = GlimmerUI.CreateImage("Mural Tile", card, center, new Vector2(390f, 270f), new Color(1f, 1f, 1f, 0.05f));
+            // Three rows (one per level) of three murals.
+            Vector2 center = new Vector2((column - 1) * 410f, 250f - row * 220f);
+            tiles[i] = GlimmerUI.CreateImage("Mural Tile", card, center, new Vector2(390f, 205f), new Color(1f, 1f, 1f, 0.05f));
 
             GlimmerUI.CreateText(tiles[i].transform, "LEVEL " + all[i].Level.Substring(5) + "  ·  MURAL " + (i % 3 + 1),
-                new Vector2(0f, 105f), new Vector2(360f, 28f), 16f, new Color(0.93f, 0.88f, 0.73f, 0.6f)).characterSpacing = 2f;
-            titles[i] = GlimmerUI.CreateText(tiles[i].transform, "", new Vector2(0f, 68f), new Vector2(360f, 40f), 24f, GlimmerUI.FireflyGold);
+                new Vector2(0f, 82f), new Vector2(360f, 26f), 15f, new Color(0.93f, 0.88f, 0.73f, 0.6f)).characterSpacing = 2f;
+            titles[i] = GlimmerUI.CreateText(tiles[i].transform, "", new Vector2(0f, 50f), new Vector2(360f, 36f), 22f, GlimmerUI.FireflyGold);
             titles[i].fontStyle = FontStyles.Bold;
-            stories[i] = GlimmerUI.CreateText(tiles[i].transform, "", new Vector2(0f, -35f), new Vector2(350f, 160f), 19f, GlimmerUI.Paper);
+            stories[i] = GlimmerUI.CreateText(tiles[i].transform, "", new Vector2(0f, -38f), new Vector2(360f, 120f), 17f, GlimmerUI.Paper);
         }
 
-        backButton = GlimmerUI.CreateButton(card, "BACK", new Vector2(0f, -360f), onBack);
+        backButton = GlimmerUI.CreateButton(card, "BACK", new Vector2(0f, -440f), onBack);
     }
 
     private void OnEnable()

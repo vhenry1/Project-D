@@ -15,15 +15,16 @@ using Random = System.Random;
 // (glowing flowers, light platforms, sleeping plants, shadow creatures, checkpoints, lanterns,
 // hidden murals, pollen, a pit kill zone, and 3 lost fireflies).
 //
-// Menu: Glimmer > Rebuild Level 1 / Rebuild Level 2. Each keeps the Player, Main Camera and
+// Menu: Glimmer > Rebuild Level 1 / 2 / 3. Each keeps the Player, Main Camera and
 // CinemachineCamera and replaces everything else in that scene, so hand-made changes are lost.
-// Level 2 starts as a copy of Level 1's player and cameras if it doesn't have a player yet.
+// Levels 2 and 3 start as a copy of Level 1's player and cameras if it doesn't have a player yet.
 public static class LevelBuilder
 {
     private const string SpriteFolder = "Assets/Forest sprite pack/Sprites/";
     private const string UrpMaterials = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/";
     private const string Level1Path = "Assets/Scenes/Level1.unity";
     private const string Level2Path = "Assets/Scenes/Level2.unity";
+    public const string Level3Path = "Assets/Scenes/Level3.unity";
     private static readonly HashSet<string> KeepObjects = new HashSet<string> { "Player", "Main Camera", "CinemachineCamera" };
     private const float CameraSize = 8f;
 
@@ -77,6 +78,21 @@ public static class LevelBuilder
     [MenuItem("Glimmer/Rebuild Level 2")]
     private static void BuildLevel2FromMenu() => BuildFromMenu(Level2Theme());
 
+    [MenuItem("Glimmer/Rebuild Level 3")]
+    private static void BuildLevel3FromMenu() => BuildFromMenu(Level3Theme());
+
+    /// <summary>Builds Level 3 into its scene, then reopens the scene that was open before.
+    /// Used once, automatically, while Level 3 is still an empty scene (see Level3AutoBuild).</summary>
+    public static void BuildLevel3AndReturn()
+    {
+        string previous = SceneManager.GetActiveScene().path;
+        Build(Level3Theme());
+        if (!string.IsNullOrEmpty(previous) && previous != Level3Path && File.Exists(previous))
+        {
+            EditorSceneManager.OpenScene(previous, OpenSceneMode.Single);
+        }
+    }
+
     private static void BuildFromMenu(Theme t)
     {
         if (!EditorUtility.DisplayDialog("Rebuild " + t.SceneName,
@@ -94,7 +110,7 @@ public static class LevelBuilder
         try
         {
             string folder = Path.Combine(Path.GetTempPath(), "GlimmerLevelPreview");
-            foreach (Theme t in new[] { Level1Theme(), Level2Theme() })
+            foreach (Theme t in new[] { Level1Theme(), Level2Theme(), Level3Theme() })
             {
                 Build(t);
                 RenderPreviews(folder, t.SceneName.ToLowerInvariant());
@@ -365,6 +381,127 @@ public static class LevelBuilder
         Mural("L2-M3", 210.5f, 6.5f, "home");
         LanternTree(221f, 6.5f);
         Firefly(219f, 9f);
+    }
+
+    // ---------- level 3: Lantern Heights ----------
+
+    // The last climb, up through the hills to the Great Lantern Tree just before dawn.
+    // Built from the same jump distances as Levels 1 and 2, but it keeps rising and
+    // has more shadows, more light platforms, and two sleeping plants.
+    private static Theme Level3Theme() => new Theme
+    {
+        ScenePath = Level3Path,
+        SceneName = "Level3",
+        RootName = "Level 3",
+        PlayerStart = new Vector3(-6f, 1.5f, 0f),
+        EndX = 241f,
+        Seed = 9012,
+        Background = new Color(0.07f, 0.04f, 0.08f),
+        Sky = new Color(0.30f, 0.16f, 0.26f),
+        Moonlight = new Color(0.95f, 0.72f, 0.62f),
+        MoonlightIntensity = 0.36f,
+        MoonOffset = new Vector2(10f, 5f),
+        MoonSize = 3.2f,
+        Mountains = new Color(0.16f, 0.08f, 0.16f),
+        Hills = new Color(0.20f, 0.10f, 0.18f),
+        Misty = new Color(0.30f, 0.16f, 0.24f),
+        Near = new Color(0.12f, 0.06f, 0.10f),
+        Fog = new Color(0.95f, 0.6f, 0.55f, 0.16f),
+        MoteA = new Color(1f, 0.8f, 0.45f, 0.85f),
+        MoteB = new Color(1f, 0.6f, 0.7f, 0.6f),
+        Layout = Level3Layout
+    };
+
+    private static void Level3Layout()
+    {
+        // ---- A: the foot of the hills, the first mural ----
+        Island(GrassBig, -6f, 0f, true);
+        Island(FlowersMid, 5f, 0f, true);
+        BigTree(-9.5f, 0f, 2);
+        Mural("L3-M1", 5f, 0f, "roots");
+        Lantern(9f, 0f);
+        PollenRow(-2f, 2f, 0.9f, 3);
+
+        // ---- B: a sleeping plant and a shadow on the way up ----
+        PollenArc(new Vector2(11f, 1f), new Vector2(16.5f, 2.4f), 2f, 4);
+        Island(RockBig, 21f, 1.5f, false);
+        SleepingPlantWall(24.5f, 1.5f);
+        PollenArc(new Vector2(26.5f, 2.4f), new Vector2(29.5f, 3.9f), 1.5f, 3);
+        Island(RockMid, 34f, 3f, false);
+        Shadow(33f, 4.4f, 3f, flying: false);
+        GlowFlower(36.5f, 3f);
+        PollenArc(new Vector2(39f, 3.9f), new Vector2(41.8f, 5.4f), 1.5f, 3);
+        Island(GrassSmall, 45f, 4.5f, true);
+        Checkpoint(43.5f, 4.5f);
+
+        // ---- C: a lit stone, then floating stones climbing to firefly 1 ----
+        LightPlatform(50.5f, 6.3f, 1.1f, staysLit: true);
+        Pollen(50.5f, 7.2f);
+        Island(RockSmall, 56.3f, 8.3f, false);
+        Pollen(56.3f, 9.3f);
+        Island(RockSmall, 63.3f, 10.3f, false);
+        Shadow(59.5f, 12.6f, 3f, flying: true);
+        Firefly(63.3f, 13.1f);
+
+        // ---- D: down onto a flower meadow, the second mural ----
+        PollenArc(new Vector2(65.8f, 11.3f), new Vector2(71.6f, 8.3f), 1.5f, 4);
+        Island(FlowersBig, 77.3f, 7.3f, true);
+        Checkpoint(73.3f, 7.3f);
+        Mural("L3-M2", 77.5f, 7.3f, "sharing");
+        GlowFlower(80.8f, 7.3f);
+
+        // ---- E: a long dash gap and a patrolling shadow ----
+        PollenRow(84.3f, 89.3f, 8.5f, 5);
+        Island(RockBig, 96.3f, 7.3f, false);
+        Lantern(93.3f, 7.3f);
+        Shadow(96.3f, 8.7f, 3.5f, flying: false);
+
+        // ---- F: three light platforms over a pit, firefly 2 above the middle one ----
+        PollenArc(new Vector2(100.8f, 8.2f), new Vector2(107.3f, 8.2f), 2f, 4);
+        LightPlatform(107.3f, 7.3f, 1.25f, staysLit: false);
+        PollenArc(new Vector2(108.8f, 8.2f), new Vector2(113.8f, 8.7f), 2f, 4);
+        LightPlatform(113.8f, 7.8f, 1.25f, staysLit: false);
+        Firefly(113.8f, 10.3f);
+        PollenArc(new Vector2(115.3f, 8.7f), new Vector2(120.3f, 9.2f), 2f, 4);
+        LightPlatform(120.3f, 8.3f, 1.25f, staysLit: false);
+        Shadow(115.3f, 11.8f, 4f, flying: true);
+        PollenArc(new Vector2(121.8f, 9.2f), new Vector2(126.8f, 9.2f), 2f, 4);
+        Island(RockBig, 131.3f, 8.3f, false);
+        Checkpoint(127.8f, 8.3f);
+        GlowFlower(133.8f, 8.3f);
+
+        // ---- G: a second sleeping plant, then a flower island with a shadow ----
+        Island(GrassMid, 146.3f, 7.3f, true);
+        PollenRow(142.8f, 148.3f, 8.2f, 4);
+        SleepingPlantWall(150.8f, 7.3f);
+        PollenArc(new Vector2(152.3f, 8.2f), new Vector2(156.8f, 8.2f), 1.8f, 3);
+        Island(FlowersBig, 162.3f, 7.3f, true);
+        BigTree(159.3f, 7.3f, 0);
+        Shadow(162.3f, 8.7f, 3.5f, flying: false);
+        Lantern(165.8f, 7.3f);
+
+        // ---- H: the last climb, past a flying shadow ----
+        Island(RockMid, 174.3f, 9.3f, false);
+        PollenRow(170.3f, 177.3f, 10.2f, 4);
+        PollenArc(new Vector2(179.3f, 10.2f), new Vector2(181.8f, 12.2f), 1f, 2);
+        LightPlatform(183.3f, 11.3f, 1.25f, staysLit: false);
+        Shadow(184.3f, 15.3f, 3.5f, flying: true);
+        Island(RockSmall, 190.3f, 13.3f, false);
+        Pollen(190.3f, 14.3f);
+        PollenArc(new Vector2(192.8f, 14.2f), new Vector2(197.8f, 14.2f), 1.5f, 3);
+        Island(RockBig, 202.3f, 13.3f, false);
+        Checkpoint(198.8f, 13.3f);
+        Shadow(203.3f, 14.7f, 3.5f, flying: false);
+        Lantern(205.8f, 13.3f);
+
+        // ---- I: one last leap to the Great Lantern Tree at dawn ----
+        PollenArc(new Vector2(207.8f, 14.2f), new Vector2(213.8f, 13.7f), 2.5f, 5);
+        Island(GrassBig, 219.3f, 12.8f, true);
+        Island(FlowersBig, 230.3f, 12.8f, true);
+        GlowFlower(216.3f, 12.8f);
+        Mural("L3-M3", 222.8f, 12.8f, "dawn");
+        LanternTree(233.3f, 12.8f);
+        Firefly(231.3f, 15.3f);
     }
 
     // ---------- player, cameras, light ----------
@@ -815,6 +952,38 @@ public static class LevelBuilder
                     Dot(painting, c + new Vector2(-1.5f + i, -1.2f), 0.16f, Teal);
                 }
                 break;
+            case "roots": // the dimmed tree, shadows wrapped around its roots, drinking its light
+                Icon(painting, BigTrees()[1], c.x, c.y - 1.15f, 2.3f, new Color(0.55f, 0.5f, 0.6f, 1f));
+                ShadowBlob(painting, c + new Vector2(-1.35f, -1.05f), 0.62f);
+                ShadowBlob(painting, c + new Vector2(0f, -1.15f), 0.7f);
+                ShadowBlob(painting, c + new Vector2(1.35f, -1.05f), 0.62f);
+                for (int i = 0; i < 5; i++)
+                {
+                    // Little drops of light being pulled down into the shadows.
+                    Dot(painting, c + new Vector2(-0.6f + i * 0.3f, 0.3f - i % 2 * 0.25f - i * 0.12f), 0.08f, Gold);
+                }
+                break;
+            case "sharing": // a line of fireflies, each one passing its light on toward the tree
+                Icon(painting, BigTrees()[1], c.x + 1.45f, c.y - 1.35f, 2.2f, Gold);
+                for (int i = 0; i < 5; i++)
+                {
+                    Vector2 firefly = c + new Vector2(-1.85f + i * 0.55f, -0.85f + i * 0.38f);
+                    Dot(painting, firefly, 0.16f + i * 0.03f, Gold, 1);
+                    if (i == 4) break;
+                    Vector2 next = c + new Vector2(-1.85f + (i + 1) * 0.55f, -0.85f + (i + 1) * 0.38f);
+                    Dot(painting, Vector2.Lerp(firefly, next, 0.35f), 0.06f, Rose);
+                    Dot(painting, Vector2.Lerp(firefly, next, 0.65f), 0.06f, Rose);
+                }
+                break;
+            case "dawn": // the tree blazing in front of the rising sun, the last shadows fading away
+                Dot(painting, c + new Vector2(0f, -0.3f), 2.6f, new Color(1f, 0.72f, 0.45f, 0.35f));
+                Dot(painting, c + new Vector2(0f, -0.3f), 1.7f, new Color(1f, 0.85f, 0.55f, 0.45f));
+                Icon(painting, BigTrees()[1], c.x, c.y - 1.35f, 2.6f, Gold, 1);
+                Ring(painting, c + new Vector2(0f, 0.45f), 1.25f, 0.65f, 12, 0.13f, Teal, order: 2);
+                Ring(painting, c + new Vector2(0f, 0.3f), 1.95f, 1.2f, 16, 0.08f, Rose, order: 2);
+                Dot(painting, c + new Vector2(-1.9f, 1.25f), 0.38f, new Color(0.08f, 0.04f, 0.13f, 0.35f));
+                Dot(painting, c + new Vector2(1.95f, -1.25f), 0.32f, new Color(0.08f, 0.04f, 0.13f, 0.25f));
+                break;
         }
 
         Light2D hint = AddLight(go.transform, new Vector3(0f, 1.55f, 0f), new Color(1f, 0.85f, 0.55f), 0.5f, 3f);
@@ -833,14 +1002,14 @@ public static class LevelBuilder
         Place(parent, knob, position, Sized(knob, size), order, true, color).name = "Paint Dot";
     }
 
-    private static void Ring(Transform parent, Vector2 center, float rx, float ry, int count, float size, Color color, bool shadows = false)
+    private static void Ring(Transform parent, Vector2 center, float rx, float ry, int count, float size, Color color, bool shadows = false, int order = 0)
     {
         for (int i = 0; i < count; i++)
         {
             float a = (i + 0.5f) / count * Mathf.PI * 2f;
             Vector2 p = center + new Vector2(Mathf.Cos(a) * rx, Mathf.Sin(a) * ry);
             if (shadows) ShadowBlob(parent, p, 0.55f);
-            else Dot(parent, p, size, color);
+            else Dot(parent, p, size, color, order);
         }
     }
 
@@ -852,10 +1021,10 @@ public static class LevelBuilder
     }
 
     /// <summary>A sprite painted on a mural, standing on bottomY and height units tall.</summary>
-    private static void Icon(Transform parent, Sprite sprite, float x, float bottomY, float height, Color color)
+    private static void Icon(Transform parent, Sprite sprite, float x, float bottomY, float height, Color color, int order = 0)
     {
         float scale = height / sprite.bounds.size.y;
-        SpriteRenderer r = Place(parent, sprite, Vector2.zero, scale, 0, true, color);
+        SpriteRenderer r = Place(parent, sprite, Vector2.zero, scale, order, true, color);
         r.transform.position = new Vector3(x - sprite.bounds.center.x * scale, bottomY - sprite.bounds.min.y * scale, 0f);
     }
 

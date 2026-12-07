@@ -16,7 +16,7 @@ public class HighScoresMenu : MonoBehaviour
     public const string SceneName = "HighScores";
     private const int VisibleRows = 11; // top 10 + your own row if you're further down
 
-    private static readonly string[] LevelNames = { "Level1", "Level2" };
+    private static readonly string[] LevelNames = { "Level1", "Level2", "Level3" };
     private static readonly float[] Columns = { -470f, -330f, 90f, 270f, 450f }; // rank, name, time, stars, difficulty
 
     private string level = LevelNames[0];

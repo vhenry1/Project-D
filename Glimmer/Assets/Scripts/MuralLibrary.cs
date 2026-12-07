@@ -1,6 +1,6 @@
 using System;
 
-// The story of the forest, told through six hidden murals (three per level).
+// The story of the forest, told through nine hidden murals (three per level).
 // Murals in the levels point at these by id; the gallery menu lists them all.
 public class MuralInfo
 {
@@ -36,6 +36,12 @@ public static class MuralLibrary
             "Wherever the little light went, sleeping plants opened and the grey woods remembered their colors."),
         new MuralInfo("L2-M3", "Level2", "Home",
             "Together the swarm can light the Lantern Tree again, and bring the whole forest home."),
+        new MuralInfo("L3-M1", "Level3", "The Tangled Roots",
+            "High in the hills, the shadows had wrapped themselves around the Lantern Tree's roots and were drinking its last light."),
+        new MuralInfo("L3-M2", "Level3", "Every Small Light",
+            "No firefly could wake the tree alone, so each one gave a little of its glow to the next."),
+        new MuralInfo("L3-M3", "Level3", "Dawn",
+            "When the last firefly came home, the Lantern Tree blazed, the shadows melted into morning, and the forest woke for good."),
     };
 
     /// <summary>Raised the first time a mural is found.</summary>
