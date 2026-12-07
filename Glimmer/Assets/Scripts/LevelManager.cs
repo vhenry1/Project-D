@@ -46,7 +46,6 @@ public class LevelManager : MonoBehaviour
     private GlowMeter glow;
     private Checkpoint currentCheckpoint;
     private Vector3 respawnPoint;
-    private Vector3 levelStartPoint;
     private string levelName;
 
     // UI
@@ -120,7 +119,6 @@ public class LevelManager : MonoBehaviour
         LightPulse pulse = player.GetComponent<LightPulse>();
         if (pulse == null) pulse = player.gameObject.AddComponent<LightPulse>();
         respawnPoint = player.transform.position;
-        levelStartPoint = player.transform.position;
         FirefliesInLevel = FindObjectsByType<FireflyCollectible>(FindObjectsSortMode.None).Length;
         PollenInLevel = FindObjectsByType<PollenPickup>(FindObjectsSortMode.None).Length;
 
@@ -302,12 +300,13 @@ public class LevelManager : MonoBehaviour
         respawnPoint = checkpoint.RespawnPosition;
     }
 
-    /// <summary>Called by KillZone: falling off the level sends you back to the very beginning
-    /// (not the last checkpoint) and costs some glow. Rescued fireflies and pollen are kept.</summary>
+    /// <summary>Called by KillZone: falling off the level sends you back to the last checkpoint
+    /// you touched (or the start, if you haven't reached one) and costs some glow.
+    /// Rescued fireflies and pollen are kept.</summary>
     public void PlayerFell(float glowPenalty)
     {
         if (State != RunState.Playing) return;
-        player.Teleport(levelStartPoint);
+        player.Teleport(respawnPoint);
         glow.TakeDamage(glowPenalty);
     }
 
