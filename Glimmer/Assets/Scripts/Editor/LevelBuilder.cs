@@ -56,6 +56,7 @@ public static class LevelBuilder
         public Color Fog;
         public Color MoteA;
         public Color MoteB;
+        public bool Clouds;     // drifting clouds in the sky (the high climb in Level 3)
         public Action Layout;
     }
 
@@ -81,13 +82,20 @@ public static class LevelBuilder
     [MenuItem("Glimmer/Rebuild Level 3")]
     private static void BuildLevel3FromMenu() => BuildFromMenu(Level3Theme());
 
-    /// <summary>Builds Level 3 into its scene, then reopens the scene that was open before.
-    /// Used once, automatically, while Level 3 is still an empty scene (see Level3AutoBuild).</summary>
-    public static void BuildLevel3AndReturn()
+    /// <summary>Levels 2 and 3, which LevelAutoBuild keeps up to date. (Level 1 isn't here:
+    /// it has hand-made changes, so it's only ever rebuilt from the menu.)</summary>
+    public static (string scenePath, string rootName)[] AutoBuiltLevels() => new[]
+    {
+        (Level2Theme().ScenePath, Level2Theme().RootName),
+        (Level3Theme().ScenePath, Level3Theme().RootName)
+    };
+
+    /// <summary>Builds a level into its scene, then reopens the scene that was open before.</summary>
+    public static void BuildAndReturn(string scenePath)
     {
         string previous = SceneManager.GetActiveScene().path;
-        Build(Level3Theme());
-        if (!string.IsNullOrEmpty(previous) && previous != Level3Path && File.Exists(previous))
+        Build(scenePath == Level2Path ? Level2Theme() : Level3Theme());
+        if (!string.IsNullOrEmpty(previous) && previous != scenePath && File.Exists(previous))
         {
             EditorSceneManager.OpenScene(previous, OpenSceneMode.Single);
         }
@@ -272,11 +280,13 @@ public static class LevelBuilder
 
     // ---------- level 2: Misty Hollow ----------
 
+    // Down into a dark grotto hung with vines. Its own piece: thorn brambles to jump over.
+
     private static Theme Level2Theme() => new Theme
     {
         ScenePath = Level2Path,
         SceneName = "Level2",
-        RootName = "Level 2",
+        RootName = "Level 2 - Misty Hollow",
         PlayerStart = new Vector3(-6f, 1.5f, 0f),
         EndX = 228f,
         Seed = 5678,
@@ -332,6 +342,8 @@ public static class LevelBuilder
         Island(RockBig, 80f, 6f, false);
         GlowFlower(77.5f, 6f);
         Lantern(82.5f, 6f);
+        WarningSign(75.6f, 6f);
+        Thorns(80f, 6f); // the hollow's thorns start here
 
         // ---- D: a second sleeping plant guards the second mural ----
         Island(GrassMid, 95f, 5f, true);
@@ -345,7 +357,12 @@ public static class LevelBuilder
         Lantern(114.5f, 5f);
         BigTree(108f, 5f, 1);
 
-        // ---- E: stepping stones down into a low grotto, firefly 2 at the bottom ----
+        // ---- E: stepping stones down into a dark grotto hung with vines, firefly 2 at the bottom ----
+        Vine(124.5f, 6f, 4.5f);
+        Vine(131.5f, 4f, 5f);
+        Vine(135.5f, 2.5f, 6f);
+        Vine(141f, 3.5f, 5f);
+        Vine(146.5f, 4.5f, 4.5f);
         PollenArc(new Vector2(117f, 5.9f), new Vector2(121f, 3.9f), 1.5f, 3);
         Island(RockSmall, 123f, 3f, false);
         PollenArc(new Vector2(125.5f, 3.9f), new Vector2(128f, 1.9f), 1f, 2);
@@ -358,6 +375,7 @@ public static class LevelBuilder
         PollenArc(new Vector2(139.5f, 0f), new Vector2(144.5f, 1.9f), 2f, 4);
         Island(GrassBig, 150f, 1f, true);
         GlowFlower(147f, 1f);
+        Thorns(149.8f, 1f);
         Checkpoint(152.5f, 1f);
 
         // ---- F: climbing back up past shadows ----
@@ -378,6 +396,7 @@ public static class LevelBuilder
         Island(GrassBig, 207f, 6.5f, true);
         Island(FlowersBig, 218f, 6.5f, true);
         GlowFlower(204f, 6.5f);
+        Thorns(206.8f, 6.5f);
         Mural("L2-M3", 210.5f, 6.5f, "home");
         LanternTree(221f, 6.5f);
         Firefly(219f, 9f);
@@ -385,16 +404,15 @@ public static class LevelBuilder
 
     // ---------- level 3: Lantern Heights ----------
 
-    // The last climb, up through the hills to the Great Lantern Tree just before dawn.
-    // Built from the same jump distances as Levels 1 and 2, but it keeps rising and
-    // has more shadows, more light platforms, and two sleeping plants.
+    // The last climb, up out of the forest and into the dawn sky to the Great Lantern Tree.
+    // Its own pieces: updrafts that carry you up, and cracked stones that crumble under you.
     private static Theme Level3Theme() => new Theme
     {
         ScenePath = Level3Path,
         SceneName = "Level3",
-        RootName = "Level 3",
+        RootName = "Level 3 - Lantern Heights",
         PlayerStart = new Vector3(-6f, 1.5f, 0f),
-        EndX = 241f,
+        EndX = 226f,
         Seed = 9012,
         Background = new Color(0.07f, 0.04f, 0.08f),
         Sky = new Color(0.30f, 0.16f, 0.26f),
@@ -409,99 +427,103 @@ public static class LevelBuilder
         Fog = new Color(0.95f, 0.6f, 0.55f, 0.16f),
         MoteA = new Color(1f, 0.8f, 0.45f, 0.85f),
         MoteB = new Color(1f, 0.6f, 0.7f, 0.6f),
+        Clouds = true,
         Layout = Level3Layout
     };
 
     private static void Level3Layout()
     {
-        // ---- A: the foot of the hills, the first mural ----
+        // ---- A: the foot of the hills, the first mural, and the first updraft ----
         Island(GrassBig, -6f, 0f, true);
-        Island(FlowersMid, 5f, 0f, true);
-        BigTree(-9.5f, 0f, 2);
-        Mural("L3-M1", 5f, 0f, "roots");
-        Lantern(9f, 0f);
-        PollenRow(-2f, 2f, 0.9f, 3);
+        Island(FlowersSmall, 5.5f, 0f, true);
+        BigTree(-9f, 0f, 2);
+        Mural("L3-M1", 3f, 0f, "roots");
+        PollenRow(-3f, 0.5f, 0.9f, 3);
+        Updraft(14f, -1f, 8f);             // walk off the edge and the air carries you up
+        PollenRow(14f, 14f, 2f, 1);
+        Pollen(14f, 4f);
+        Pollen(14f, 6f);
 
-        // ---- B: a sleeping plant and a shadow on the way up ----
-        PollenArc(new Vector2(11f, 1f), new Vector2(16.5f, 2.4f), 2f, 4);
-        Island(RockBig, 21f, 1.5f, false);
-        SleepingPlantWall(24.5f, 1.5f);
-        PollenArc(new Vector2(26.5f, 2.4f), new Vector2(29.5f, 3.9f), 1.5f, 3);
-        Island(RockMid, 34f, 3f, false);
-        Shadow(33f, 4.4f, 3f, flying: false);
-        GlowFlower(36.5f, 3f);
-        PollenArc(new Vector2(39f, 3.9f), new Vector2(41.8f, 5.4f), 1.5f, 3);
-        Island(GrassSmall, 45f, 4.5f, true);
-        Checkpoint(43.5f, 4.5f);
+        // ---- B: a ledge with a shadow, then crumbling stones ----
+        Island(RockMid, 22f, 6f, false);
+        Lantern(19.5f, 6f);
+        Shadow(23.5f, 7.4f, 2.5f, flying: false);
+        CrumblingStone(30.5f, 6.5f);
+        Pollen(30.5f, 7.4f);
+        CrumblingStone(35.5f, 7f);
+        Pollen(35.5f, 7.9f);
+        CrumblingStone(40.5f, 7.5f);
+        Pollen(40.5f, 8.4f);
+        Island(GrassSmall, 48f, 7.5f, true);
+        Checkpoint(46f, 7.5f);
 
-        // ---- C: a lit stone, then floating stones climbing to firefly 1 ----
-        LightPlatform(50.5f, 6.3f, 1.1f, staysLit: true);
-        Pollen(50.5f, 7.2f);
-        Island(RockSmall, 56.3f, 8.3f, false);
-        Pollen(56.3f, 9.3f);
-        Island(RockSmall, 63.3f, 10.3f, false);
-        Shadow(59.5f, 12.6f, 3f, flying: true);
-        Firefly(63.3f, 13.1f);
+        // ---- C: a tall updraft over the pit, firefly 1 riding the wind ----
+        Updraft(54.5f, 4f, 15f);
+        Pollen(54.5f, 9f);
+        Pollen(54.5f, 11f);
+        Firefly(54.5f, 13.5f);
+        Island(RockBig, 62f, 12f, false);
+        GlowFlower(59f, 12f);
+        Shadow(63.5f, 13.4f, 2.5f, flying: false);
 
-        // ---- D: down onto a flower meadow, the second mural ----
-        PollenArc(new Vector2(65.8f, 11.3f), new Vector2(71.6f, 8.3f), 1.5f, 4);
-        Island(FlowersBig, 77.3f, 7.3f, true);
-        Checkpoint(73.3f, 7.3f);
-        Mural("L3-M2", 77.5f, 7.3f, "sharing");
-        GlowFlower(80.8f, 7.3f);
+        // ---- D: light platforms stepping down to a flower meadow and the second mural ----
+        PollenArc(new Vector2(67.5f, 12.9f), new Vector2(71f, 11.9f), 1.5f, 3);
+        LightPlatform(71f, 11f, 1.25f, staysLit: false);
+        PollenArc(new Vector2(72.5f, 11.9f), new Vector2(77.5f, 11.4f), 2f, 4);
+        LightPlatform(77.5f, 10.5f, 1.25f, staysLit: false);
+        Shadow(78f, 13.8f, 4f, flying: true);
+        PollenArc(new Vector2(79f, 11.4f), new Vector2(84f, 10.9f), 2f, 4);
+        LightPlatform(84f, 10f, 1.25f, staysLit: false);
+        Island(FlowersBig, 95f, 9.5f, true);
+        Checkpoint(91.5f, 9.5f);
+        Mural("L3-M2", 96f, 9.5f, "sharing");
+        GlowFlower(99.2f, 9.5f);
 
-        // ---- E: a long dash gap and a patrolling shadow ----
-        PollenRow(84.3f, 89.3f, 8.5f, 5);
-        Island(RockBig, 96.3f, 7.3f, false);
-        Lantern(93.3f, 7.3f);
-        Shadow(96.3f, 8.7f, 3.5f, flying: false);
+        // ---- E: crumbling stairs up to firefly 2 ----
+        CrumblingStone(104.5f, 11f);
+        CrumblingStone(109.5f, 12.5f);
+        Pollen(109.5f, 13.4f);
+        CrumblingStone(114.5f, 14f);
+        Firefly(114.5f, 16.6f);
+        Island(RockMid, 123f, 14f, false);
+        Lantern(125.5f, 14f);
+        Shadow(122f, 15.4f, 2.5f, flying: false);
 
-        // ---- F: three light platforms over a pit, firefly 2 above the middle one ----
-        PollenArc(new Vector2(100.8f, 8.2f), new Vector2(107.3f, 8.2f), 2f, 4);
-        LightPlatform(107.3f, 7.3f, 1.25f, staysLit: false);
-        PollenArc(new Vector2(108.8f, 8.2f), new Vector2(113.8f, 8.7f), 2f, 4);
-        LightPlatform(113.8f, 7.8f, 1.25f, staysLit: false);
-        Firefly(113.8f, 10.3f);
-        PollenArc(new Vector2(115.3f, 8.7f), new Vector2(120.3f, 9.2f), 2f, 4);
-        LightPlatform(120.3f, 8.3f, 1.25f, staysLit: false);
-        Shadow(115.3f, 11.8f, 4f, flying: true);
-        PollenArc(new Vector2(121.8f, 9.2f), new Vector2(126.8f, 9.2f), 2f, 4);
-        Island(RockBig, 131.3f, 8.3f, false);
-        Checkpoint(127.8f, 8.3f);
-        GlowFlower(133.8f, 8.3f);
+        // ---- F: a running leap, then a sleeping plant ----
+        PollenRow(129.5f, 134f, 15f, 4);
+        Island(RockBig, 140f, 14f, false);
+        Checkpoint(137f, 14f);
+        SleepingPlantWall(143.5f, 14f);
 
-        // ---- G: a second sleeping plant, then a flower island with a shadow ----
-        Island(GrassMid, 146.3f, 7.3f, true);
-        PollenRow(142.8f, 148.3f, 8.2f, 4);
-        SleepingPlantWall(150.8f, 7.3f);
-        PollenArc(new Vector2(152.3f, 8.2f), new Vector2(156.8f, 8.2f), 1.8f, 3);
-        Island(FlowersBig, 162.3f, 7.3f, true);
-        BigTree(159.3f, 7.3f, 0);
-        Shadow(162.3f, 8.7f, 3.5f, flying: false);
-        Lantern(165.8f, 7.3f);
+        // ---- G: drop into the last big updraft and ride it above the treetops ----
+        Updraft(149f, 8f, 21f, 2.6f);
+        Pollen(149f, 11f);
+        Pollen(149f, 14f);
+        Pollen(149f, 17f);
+        Shadow(159.5f, 22.5f, 3f, flying: true);
+        Island(GrassMid, 157f, 19f, true);
+        GlowFlower(154f, 19f);
+        Lantern(160f, 19f);
 
-        // ---- H: the last climb, past a flying shadow ----
-        Island(RockMid, 174.3f, 9.3f, false);
-        PollenRow(170.3f, 177.3f, 10.2f, 4);
-        PollenArc(new Vector2(179.3f, 10.2f), new Vector2(181.8f, 12.2f), 1f, 2);
-        LightPlatform(183.3f, 11.3f, 1.25f, staysLit: false);
-        Shadow(184.3f, 15.3f, 3.5f, flying: true);
-        Island(RockSmall, 190.3f, 13.3f, false);
-        Pollen(190.3f, 14.3f);
-        PollenArc(new Vector2(192.8f, 14.2f), new Vector2(197.8f, 14.2f), 1.5f, 3);
-        Island(RockBig, 202.3f, 13.3f, false);
-        Checkpoint(198.8f, 13.3f);
-        Shadow(203.3f, 14.7f, 3.5f, flying: false);
-        Lantern(205.8f, 13.3f);
+        // ---- H: a light platform, then crumbling stones, high in the sky ----
+        LightPlatform(166.5f, 19.5f, 1.25f, staysLit: false);
+        Pollen(166.5f, 20.4f);
+        CrumblingStone(172f, 20f);
+        Pollen(172f, 20.9f);
+        CrumblingStone(178f, 20.5f);
+        Pollen(178f, 21.4f);
+        Island(RockBig, 188f, 20f, false);
+        Checkpoint(185f, 20f);
+        Shadow(189.5f, 21.4f, 2.5f, flying: false);
 
         // ---- I: one last leap to the Great Lantern Tree at dawn ----
-        PollenArc(new Vector2(207.8f, 14.2f), new Vector2(213.8f, 13.7f), 2.5f, 5);
-        Island(GrassBig, 219.3f, 12.8f, true);
-        Island(FlowersBig, 230.3f, 12.8f, true);
-        GlowFlower(216.3f, 12.8f);
-        Mural("L3-M3", 222.8f, 12.8f, "dawn");
-        LanternTree(233.3f, 12.8f);
-        Firefly(231.3f, 15.3f);
+        PollenArc(new Vector2(193.5f, 20.9f), new Vector2(199.5f, 20.4f), 2.5f, 5);
+        Island(GrassBig, 205f, 19.5f, true);
+        Island(FlowersBig, 216.5f, 19.5f, true);
+        GlowFlower(201.5f, 19.5f);
+        Mural("L3-M3", 208f, 19.5f, "dawn");
+        LanternTree(219.5f, 19.5f);
+        Firefly(217.5f, 22f);
     }
 
     // ---------- player, cameras, light ----------
@@ -572,6 +594,15 @@ public static class LevelBuilder
             Place(stars, knob, new Vector2(x, y), Sized(knob, size), -96, true, new Color(1f, 0.97f, 0.88f, alpha)).name = "Star";
         }
         MakeParallax(stars, 0.95f, camStart);
+
+        if (theme.Clouds)
+        {
+            // Two bands of slow clouds, one high and one level with the climb.
+            Sprite[] clouds = SpritesFrom("clouds");
+            Color cloud = new Color(1f, 0.78f, 0.75f, 0.35f);
+            ScatterLayer(Group("High Clouds", bg), 0.9f, camStart, clouds, 9f, 6.5f, 1.2f, 2f, -93, cloud, 0.7f);
+            ScatterLayer(Group("Low Clouds", bg), 0.75f, camStart, clouds, 12f, 1.5f, 1.4f, 2.4f, -85, cloud * new Color(1f, 1f, 1f, 0.8f), 0.7f);
+        }
 
         // Far mountains, rolling fields, and misty back trees at different depths.
         Sprite mountain = SpriteNamed("mount big", "mount big");
@@ -883,6 +914,124 @@ public static class LevelBuilder
     private static void PollenRow(float fromX, float toX, float y, int count) =>
         PollenArc(new Vector2(fromX, y), new Vector2(toX, y), 0f, count);
 
+    // ---------- Level 2 pieces: thorns and vines ----------
+
+    /// <summary>A thorn bramble lying on the ground (hurts and bounces you; jump over it).</summary>
+    private static void Thorns(float x, float groundY)
+    {
+        Sprite bramble = SpriteNamed("danger", "danger_4");
+        const float scale = 0.5f;
+        SpriteRenderer r = Place(play, bramble, Vector2.zero, scale, 6, false, new Color(0.85f, 0.75f, 0.85f));
+        r.name = "Thorns";
+        r.transform.position = new Vector3(x, groundY - bramble.bounds.min.y * scale - 0.25f, 0f);
+        BoxCollider2D trigger = r.gameObject.AddComponent<BoxCollider2D>();
+        trigger.size = new Vector2(bramble.bounds.size.x * 0.8f, bramble.bounds.size.y * 0.55f);
+        trigger.offset = new Vector2(bramble.bounds.center.x, bramble.bounds.min.y + bramble.bounds.size.y * 0.4f);
+        // A faint red glow so the thorns can be seen coming in the dark.
+        AddLight(r.transform, Vector3.zero, new Color(0.9f, 0.3f, 0.35f), 0.45f, 1.8f, undoParentScale: true);
+        r.gameObject.AddComponent<Thorns>();
+    }
+
+    /// <summary>The skull sign from the sprite pack, warning about thorns ahead.</summary>
+    private static void WarningSign(float x, float groundY)
+    {
+        Sprite sign = SpriteNamed("danger", "danger_3");
+        SpriteRenderer r = Place(decor, sign, Vector2.zero, 0.55f, -2, false, Color.white);
+        r.name = "Warning Sign";
+        r.transform.position = new Vector3(x, groundY - sign.bounds.min.y * 0.55f - 0.15f, 0f);
+    }
+
+    /// <summary>A vine hanging down from above the screen into the hollow.</summary>
+    private static void Vine(float x, float bottomY, float length)
+    {
+        Sprite[] vines = SpritesFrom("liana");
+        if (vines.Length == 0) return;
+        Sprite vine = vines[0];
+        float scale = length / vine.bounds.size.x; // the vine is drawn sideways; turn it to hang down
+        SpriteRenderer r = Place(decor, vine, new Vector2(x, bottomY + length * 0.5f), scale, -4, false, new Color(0.8f, 0.85f, 0.95f));
+        r.name = "Hanging Vine";
+        r.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+        r.transform.localScale = new Vector3(scale, scale * 0.45f, 1f);
+    }
+
+    // ---------- Level 3 pieces: updrafts and crumbling stones ----------
+
+    /// <summary>A column of rising air from bottomY to topY that lifts the firefly.</summary>
+    private static void Updraft(float x, float bottomY, float topY, float width = 2.2f)
+    {
+        float height = topY - bottomY;
+        GameObject go = new GameObject("Updraft");
+        go.transform.SetParent(play);
+        go.transform.position = new Vector3(x, bottomY + height * 0.5f, 0f);
+        BoxCollider2D trigger = go.AddComponent<BoxCollider2D>();
+        trigger.size = new Vector2(width, height);
+        go.AddComponent<Updraft>();
+
+        // Warm streaks rising through the column so you can see where the air goes up.
+        ParticleSystem ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = ps.main;
+        main.loop = true;
+        main.prewarm = true;
+        main.startLifetime = height / 4f;
+        main.startSpeed = 0f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.6f, 0.7f), new Color(1f, 0.7f, 0.75f, 0.5f));
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 300;
+        ParticleSystem.EmissionModule emission = ps.emission;
+        emission.rateOverTime = height * 4f;
+        ParticleSystem.ShapeModule shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(width * 0.8f, 0.1f, 0.1f);
+        shape.position = new Vector3(0f, -height * 0.5f, 0f);
+        ParticleSystem.VelocityOverLifetimeModule velocity = ps.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+        velocity.y = new ParticleSystem.MinMaxCurve(4f, 4f);
+        velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+        ParticleSystem.ColorOverLifetimeModule fade = ps.colorOverLifetime;
+        fade.enabled = true;
+        Gradient g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
+        fade.color = g;
+        ParticleSystemRenderer psr = go.GetComponent<ParticleSystemRenderer>();
+        psr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(UrpMaterials + "ParticlesUnlit.mat");
+        psr.renderMode = ParticleSystemRenderMode.Stretch;
+        psr.velocityScale = 0.12f;
+        psr.sortingOrder = 4;
+
+        AddLight(go.transform, Vector3.zero, new Color(1f, 0.75f, 0.55f), 0.35f, Mathf.Max(2.5f, height * 0.45f));
+    }
+
+    /// <summary>A small cracked stone that drops away a moment after you land on it.</summary>
+    private static void CrumblingStone(float x, float topY)
+    {
+        Sprite stone = SpriteNamed("forest gr sides", "forest gr sides_5");
+        const float scale = 1.1f;
+        SpriteRenderer r = Place(play, stone, Vector2.zero, scale, 1, false, new Color(0.85f, 0.7f, 0.62f));
+        r.name = "Crumbling Stone";
+        Bounds b = stone.bounds;
+        float surface = b.max.y - b.size.y * 0.16f;
+        BoxCollider2D box = r.gameObject.AddComponent<BoxCollider2D>();
+        box.size = new Vector2(b.size.x * 0.9f, b.size.y * 0.5f);
+        box.offset = new Vector2(b.center.x, surface - b.size.y * 0.25f);
+        r.transform.position = new Vector3(x, topY - surface * scale, 0f);
+        surfaces.Add(new Vector2(x, topY));
+
+        // Dark cracks painted across the top.
+        Sprite box2 = BoxSprite();
+        for (int i = -1; i <= 1; i += 2)
+        {
+            SpriteRenderer crack = Bar(r.transform, box2, new Vector2(x + i * 0.45f, topY - 0.35f), new Vector2(0.06f, 0.55f), 2, new Color(0.15f, 0.08f, 0.1f));
+            crack.name = "Crack";
+            crack.transform.rotation = Quaternion.Euler(0f, 0f, i * 20f);
+        }
+        r.gameObject.AddComponent<CrumblingStone>();
+    }
+
     // ---------- murals ----------
 
     /// <summary>
@@ -1046,7 +1195,9 @@ public static class LevelBuilder
         // Slow motes drifting in the air across the whole level.
         GameObject go = new GameObject("Floating Motes");
         go.transform.SetParent(root);
-        go.transform.position = new Vector3(theme.EndX * 0.5f - 8f, 6f, 0f);
+        float low = surfaces.Count > 0 ? surfaces.Min(s => s.y) : 0f;
+        float high = surfaces.Count > 0 ? surfaces.Max(s => s.y) : 0f;
+        go.transform.position = new Vector3(theme.EndX * 0.5f - 8f, (low + high) * 0.5f + 6f, 0f);
         ParticleSystem ps = go.AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
@@ -1057,15 +1208,16 @@ public static class LevelBuilder
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.3f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.14f);
         main.startColor = new ParticleSystem.MinMaxGradient(theme.MoteA, theme.MoteB);
-        main.maxParticles = 700;
+        main.maxParticles = 1400;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
 
         ParticleSystem.EmissionModule emission = ps.emission;
-        emission.rateOverTime = 50f * theme.EndX / 196f;
+        float height = high - low + 18f;
+        emission.rateOverTime = 50f * theme.EndX / 196f * height / 18f;
 
         ParticleSystem.ShapeModule shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(theme.EndX + 30f, 18f, 0.1f);
+        shape.scale = new Vector3(theme.EndX + 30f, height, 0.1f);
 
         ParticleSystem.NoiseModule noise = ps.noise;
         noise.enabled = true;

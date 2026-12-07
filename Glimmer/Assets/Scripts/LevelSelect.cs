@@ -164,7 +164,7 @@ public class LevelSelect : MonoBehaviour
     private GameObject CreateLevelPanel(Transform parent, int levelNumber, string sceneName, string cardName)
     {
         GameObject panel = CreateModalCard(parent, cardName, new Vector2(720f, 530f));
-        CreateText(panel.transform, "LEVEL " + levelNumber, new Vector2(0f, 180f), new Vector2(560f, 70f), 48f, Paper).fontStyle = FontStyles.Bold;
+        CreateText(panel.transform, "LEVEL " + levelNumber, new Vector2(0f, 188f), new Vector2(560f, 64f), 48f, Paper).fontStyle = FontStyles.Bold;
         TextMeshProUGUI progressText = CreateText(
             panel.transform,
             string.Empty,
@@ -173,6 +173,10 @@ public class LevelSelect : MonoBehaviour
             22f,
             FireflyGold);
         progressText.characterSpacing = 2f;
+        // (Created after the progress text, which UpdateVisiblePanelMedals finds as child 1.)
+        TextMeshProUGUI subtitle = CreateText(panel.transform, LevelSubtitle(levelNumber), new Vector2(0f, 146f), new Vector2(620f, 30f), 19f,
+            new Color(0.93f, 0.88f, 0.73f, 0.7f));
+        subtitle.characterSpacing = 3f;
 
         Image[] medals = new Image[FireflyProgress.MaxFirefliesPerLevel];
         for (int i = 0; i < medals.Length; i++)
@@ -193,6 +197,18 @@ public class LevelSelect : MonoBehaviour
 
         UpdateMedals(sceneName, progressText, medals);
         return panel;
+    }
+
+    /// <summary>Each level's name and what's new in it.</summary>
+    private static string LevelSubtitle(int levelNumber)
+    {
+        switch (levelNumber)
+        {
+            case 1: return "MOONLIT MEADOW  ·  LEARN TO GLOW";
+            case 2: return "MISTY HOLLOW  ·  MIND THE THORNS";
+            case 3: return "LANTERN HEIGHTS  ·  RIDE THE WIND";
+            default: return "";
+        }
     }
 
     private void UpdateMedals(string sceneName, TextMeshProUGUI progressText, Image[] medals)
